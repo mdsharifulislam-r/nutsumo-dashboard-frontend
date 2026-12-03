@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Button,
   Avatar,
@@ -264,6 +264,22 @@ export default function UserDetailPage() {
                 <span className="font-mono text-xs text-slate-500">
                   {user._id}
                 </span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Referral Code">
+                {user.referralCode ? (
+                  <span className="font-mono text-xs">{user.referralCode}</span>
+                ) : (
+                  <span className="text-slate-400">Not generated yet</span>
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Referred By">
+                {user.referredBy && typeof user.referredBy === "object" ? (
+                  <Link to={`/users/${user.referredBy._id}`} className="text-[#FE375D] hover:underline">
+                    {user.referredBy.name || user.referredBy.email}
+                  </Link>
+                ) : (
+                  <span className="text-slate-400">Joined directly</span>
+                )}
               </Descriptions.Item>
             </Descriptions>
           </GlassCard>

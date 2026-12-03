@@ -18,6 +18,7 @@ const BookingsPage = lazy(() => import("@/features/bookings/BookingsPage"));
 const PayoutsPage = lazy(() => import("@/features/payouts/PayoutsPage"));
 const OfferingsPage = lazy(() => import("@/features/offerings/OfferingsPage"));
 const ReviewsPage = lazy(() => import("@/features/reviews/ReviewsPage"));
+const ReferralsPage = lazy(() => import("@/features/referrals/ReferralsPage"));
 
 export default function App() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
             {/* Artisans & Verification */}
             <Route path="artisans" element={<ArtisansPage />} />
             <Route path="artisans/:id" element={<ArtisanDetailPage />} />
+            <Route path="referrals" element={<ReferralsPage />} />
 
             {/* Service Categories */}
             <Route path="categories" element={<CategoriesPage />} />

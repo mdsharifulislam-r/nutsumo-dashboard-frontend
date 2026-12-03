@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import {
   BadgeCheck,
   Briefcase,
+  Gift,
   Layers,
   LayoutDashboard,
   Receipt,
@@ -45,6 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BadgeCheck,
         badgeKey: "pendingVerifications",
       },
+      { key: "referrals", label: "Referrals", path: "/referrals", icon: Gift },
     ],
   },
   {
@@ -67,6 +69,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/categories": "Categories",
   "/offerings": "Custom services",
   "/reviews": "Reviews",
+  "/referrals": "Referrals",
 };
 
 export function titleForPath(pathname: string) {

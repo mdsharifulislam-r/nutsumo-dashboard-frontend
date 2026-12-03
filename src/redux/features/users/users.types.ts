@@ -48,6 +48,11 @@ export interface ApiUser {
   selfie?: string;
   identityStatus?: IdentityStatus;
   identityRejectionReason?: string;
+
+  // Referral tracking
+  referralCode?: string;
+  referredBy?: { _id: string; name?: string; email?: string; role?: string } | string | null;
+  referredAt?: string | null;
 }
 
 export interface GetUsersParams {
