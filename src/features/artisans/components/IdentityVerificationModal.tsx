@@ -83,7 +83,7 @@ export function IdentityVerificationModal({
           <div>
             <h3 className="font-bold text-slate-800 text-base">{artisan.name}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              {artisan.trade || "Tradesperson"} · {artisan.email} · {artisan.phoneNumber || "No phone"}
+              {artisan.trade || "Tradesperson"} · {artisan.email} · {artisan.phone || "No phone"}
             </p>
           </div>
           <div className="flex items-center gap-2">

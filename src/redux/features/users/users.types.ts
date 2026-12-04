@@ -30,7 +30,7 @@ export interface ApiUser {
   verified: boolean;
   image?: string;
   profileImage?: string;
-  phoneNumber?: string;
+  phone?: string;
   location?: string;
   rejectionReason?: string;
   createdAt: string;

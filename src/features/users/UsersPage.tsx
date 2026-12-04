@@ -148,8 +148,8 @@ export default function UsersPage() {
     },
     {
       title: "Phone",
-      dataIndex: "phoneNumber",
-      key: "phoneNumber",
+      dataIndex: "phone",
+      key: "phone",
       render: (phone: string) => (
         <span className="text-xs text-slate-600">{phone || "—"}</span>
       ),

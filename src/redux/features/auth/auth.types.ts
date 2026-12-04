@@ -7,7 +7,7 @@ export interface AuthUser {
   role: UserRole;
   status: UserStatus;
   profileImage?: string;
-  phoneNumber?: string;
+  phone?: string;
   verified?: boolean;
 }
 

@@ -128,9 +128,9 @@ export default function ArtisanDetailPage() {
                 <span className="flex items-center gap-1.5">
                   <MailOutlined /> {artisan.email}
                 </span>
-                {artisan.phoneNumber && (
+                {artisan.phone && (
                   <span className="flex items-center gap-1.5">
-                    <PhoneOutlined /> {artisan.phoneNumber}
+                    <PhoneOutlined /> {artisan.phone}
                   </span>
                 )}
                 <span className="flex items-center gap-1.5">

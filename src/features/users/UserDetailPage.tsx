@@ -207,9 +207,9 @@ export default function UserDetailPage() {
                 <MailOutlined /> {user.email}
               </p>
 
-              {user.phoneNumber && (
+              {user.phone && (
                 <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                  <PhoneOutlined /> {user.phoneNumber}
+                  <PhoneOutlined /> {user.phone}
                 </p>
               )}
             </div>
@@ -244,7 +244,7 @@ export default function UserDetailPage() {
               </Descriptions.Item>
               <Descriptions.Item label="Email">{user.email}</Descriptions.Item>
               <Descriptions.Item label="Phone Number">
-                {user.phoneNumber || "Not provided"}
+                {user.phone || "Not provided"}
               </Descriptions.Item>
               <Descriptions.Item label="Location">
                 {user.location || "Ghana"}
