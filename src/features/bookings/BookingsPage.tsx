@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button, Input, Popconfirm, Select, Table, Tag, type TableProps } from "antd";
+import { BookingDetailDrawer } from "./BookingDetailDrawer";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -36,7 +38,12 @@ function tone(value?: string) {
 export default function BookingsPage() {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [status, setStatus] = useState<string>();
+  const [searchParams] = useSearchParams();
+  const initialStatus = searchParams.get("status");
+  const [status, setStatus] = useState<string | undefined>(
+    initialStatus && STATUSES.includes(initialStatus) ? initialStatus : undefined,
+  );
+  const [selected, setSelected] = useState<BookingRecord | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<string>();
   const [payoutStatus, setPayoutStatus] = useState<string>();
 
@@ -69,10 +76,21 @@ export default function BookingsPage() {
       render: (number: string | undefined, row) => {
         const canApprove = row.status === "COMPLETED" && row.payoutStatus === "PENDING";
         const canRelease = row.payoutStatus === "APPROVED";
+        const disputed = row.status === "DISPUTED";
         return (
           <div>
             <p className="font-medium text-stone-900">{number || row._id.slice(-6)}</p>
             <p className="text-xs text-stone-500">{refName(row.job)}</p>
+            {Number(row.discountAmount || 0) > 0 ? (
+              <Tag color="green" className="mt-1">Legacy referral discount {formatCurrency(row.discountAmount)}</Tag>
+            ) : null}
+            {disputed ? (
+              <div className="mt-2" onClick={(event) => event.stopPropagation()}>
+                <Button size="small" danger onClick={() => setSelected(row)}>
+                  Resolve dispute
+                </Button>
+              </div>
+            ) : null}
             {canApprove || canRelease ? (
               <div className="mt-2" onClick={(event) => event.stopPropagation()}>
                 {canApprove ? (
@@ -143,6 +161,22 @@ export default function BookingsPage() {
       title: "Collected",
       dataIndex: "totalAmount",
       align: "right",
+      render: (amount: number | undefined, row) =>
+        formatCurrency(row.amountPayable ?? (amount ?? 0) - (row.discountAmount ?? 0)),
+    },
+    {
+      title: "Taxes",
+      dataIndex: "vatAmount",
+      align: "right",
+      render: (_: number | undefined, row) =>
+        formatCurrency(
+          Number(((row.vatAmount ?? 0) + (row.nhilAmount ?? 0) + (row.getFundLevyAmount ?? 0)).toFixed(2)),
+        ),
+    },
+    {
+      title: "Platform fee",
+      dataIndex: "platformServiceFeeAmount",
+      align: "right",
       render: (amount?: number) => formatCurrency(amount),
     },
     {
@@ -160,7 +194,7 @@ export default function BookingsPage() {
 
   return (
     <div>
-      <PageHeader description="Escrow, completion, and the two-step payout: approve, then release." />
+      <PageHeader description="Escrow, completion, disputes and the two-step payout: approve, then release. Click a booking for its full money breakdown." />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="w-full max-w-xs">
@@ -215,7 +249,8 @@ export default function BookingsPage() {
           loading={isLoading || isFetching}
           columns={columns}
           dataSource={bookings}
-          scroll={{ x: 980 }}
+          scroll={{ x: 1180 }}
+          onRow={(row) => ({ onClick: () => setSelected(row), className: "cursor-pointer" })}
           pagination={{
             current: page,
             pageSize: 12,
@@ -225,6 +260,8 @@ export default function BookingsPage() {
           }}
         />
       </div>
+
+      <BookingDetailDrawer booking={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

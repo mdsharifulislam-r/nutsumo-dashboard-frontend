@@ -58,6 +58,9 @@ export interface QuotationRecord {
 export interface WithdrawalRecord {
   _id: string;
   amount: number;
+  /** Withdrawal fee kept by the platform, and the amount actually sent. */
+  fee?: number;
+  netAmount?: number;
   status: "REQUESTED" | "PROCESSING" | "PAID" | "FAILED";
   method: "BANK" | "MOMO" | "STRIPE";
   reference?: string;
@@ -87,6 +90,78 @@ export interface BookingRecord {
   job?: NamedRef | string;
   customer?: NamedRef | string;
   artisan?: NamedRef | string;
+  // Fee snapshot (rates frozen when the booking was created)
+  vatRate?: number;
+  vatAmount?: number;
+  nhilRate?: number;
+  nhilAmount?: number;
+  getFundLevyRate?: number;
+  getFundLevyAmount?: number;
+  statutoryLevyAmount?: number;
+  platformServiceFeeRate?: number;
+  platformServiceFeeAmount?: number;
+  discountAmount?: number;
+  amountPayable?: number | null;
+  rateType?: string;
+  paidAt?: string;
+  deliveredAt?: string;
+  completionDate?: string;
+  revisionCount?: number;
+  deliveryNotes?: string;
+  revisionNotes?: string;
+  // Disputes
+  disputeStatus?: "NONE" | "OPEN" | "RESOLVED";
+  disputeReason?: string;
+  disputedAt?: string;
+  statusBeforeDispute?: string;
+  disputeResolution?: {
+    decision: DisputeDecision;
+    notes?: string;
+    refundAmount?: number;
+    refundReference?: string;
+    resolvedBy?: NamedRef | string;
+    resolvedAt?: string;
+  } | null;
+  refundAmount?: number;
+  stripePaymentIntentId?: string;
+}
+
+export type DisputeDecision = "RELEASE_TO_ARTISAN" | "REFUND_CUSTOMER" | "RESUME_WORK";
+
+export interface MoneyBucket {
+  bookings: number;
+  jobValue: number;
+  collected: number;
+  taxes: { vat: number; nhil: number; getFund: number; total: number };
+  platformFees: number;
+  referralDiscounts: number;
+  platformNetEarnings: number;
+  artisanNet: number;
+}
+
+export interface FinancialOverview {
+  currency: string;
+  days: number;
+  total: MoneyBucket;
+  today: MoneyBucket;
+  thisMonth: MoneyBucket;
+  daily: {
+    date: string;
+    bookings: number;
+    collected: number;
+    taxes: number;
+    platformFees: number;
+    platformNetEarnings: number;
+  }[];
+  payouts: {
+    inEscrow: number;
+    awaitingApproval: number;
+    approved: number;
+    released: number;
+    counts?: Record<string, number>;
+  };
+  refunds: { count: number; amount: number };
+  openDisputes: number;
 }
 
 export interface OfferingRecord {
@@ -109,6 +184,11 @@ export interface OfferingRecord {
 export interface ReviewRecord {
   _id: string;
   rating?: number;
+  qualityRating?: number | null;
+  communicationRating?: number | null;
+  timelinessRating?: number | null;
+  professionalismRating?: number | null;
+  valueRating?: number | null;
   comment?: string;
   status?: string;
   createdAt?: string;
@@ -190,6 +270,33 @@ export const operationsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: [{ type: "Bookings", id: "LIST" }],
     }),
+    resolveDispute: builder.mutation<
+      ItemResponse<BookingRecord>,
+      {
+        id: string;
+        decision: DisputeDecision;
+        notes: string;
+        refundMethod?: "STRIPE" | "MANUAL";
+        refundReference?: string;
+      }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/booking/${id}/resolve-dispute`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: [
+        { type: "Bookings", id: "LIST" },
+        { type: "Finance", id: "OVERVIEW" },
+      ],
+    }),
+    getFinancialOverview: builder.query<ItemResponse<FinancialOverview>, { days?: number } | void>({
+      query: (params) => ({
+        url: "/booking/admin/financial-overview",
+        params: { days: params?.days ?? 30 },
+      }),
+      providesTags: [{ type: "Finance", id: "OVERVIEW" }],
+    }),
     getOfferings: builder.query<
       ListResponse<OfferingRecord>,
       { source?: string; reviewStatus?: string } | void
@@ -266,6 +373,8 @@ export const {
   useGetBookingsQuery,
   useApprovePayoutMutation,
   useReleasePayoutMutation,
+  useResolveDisputeMutation,
+  useGetFinancialOverviewQuery,
   useGetOfferingsQuery,
   useReviewOfferingMutation,
   useGetReviewsQuery,

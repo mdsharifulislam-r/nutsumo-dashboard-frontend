@@ -19,6 +19,9 @@ const PayoutsPage = lazy(() => import("@/features/payouts/PayoutsPage"));
 const OfferingsPage = lazy(() => import("@/features/offerings/OfferingsPage"));
 const ReviewsPage = lazy(() => import("@/features/reviews/ReviewsPage"));
 const ReferralsPage = lazy(() => import("@/features/referrals/ReferralsPage"));
+const FinancePage = lazy(() => import("@/features/finance/FinancePage"));
+const SupportPage = lazy(() => import("@/features/support/SupportPage"));
+const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 
 export default function App() {
   return (
@@ -36,6 +39,9 @@ export default function App() {
             <Route path="payouts" element={<PayoutsPage />} />
             <Route path="offerings" element={<OfferingsPage />} />
             <Route path="reviews" element={<ReviewsPage />} />
+            <Route path="finance" element={<FinancePage />} />
+            <Route path="support" element={<SupportPage />} />
+            <Route path="settings" element={<SettingsPage />} />
 
             {/* User Management */}
             <Route path="users" element={<UsersPage />} />

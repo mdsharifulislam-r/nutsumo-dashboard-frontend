@@ -8,6 +8,14 @@ import {
   type ReviewRecord,
 } from "@/redux/features/operations/operationsApi";
 
+const CRITERIA = [
+  { key: "qualityRating", label: "Quality of work" },
+  { key: "communicationRating", label: "Communication" },
+  { key: "timelinessRating", label: "Timeliness" },
+  { key: "professionalismRating", label: "Professionalism" },
+  { key: "valueRating", label: "Value for money" },
+] as const;
+
 export default function ReviewsPage() {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
@@ -26,8 +34,24 @@ export default function ReviewsPage() {
     {
       title: "Rating",
       dataIndex: "rating",
-      width: 160,
-      render: (value?: number) => <Rate disabled value={value || 0} />,
+      width: 200,
+      render: (value: number | undefined, row) => (
+        <div>
+          <Rate disabled allowHalf value={value || 0} />
+          {CRITERIA.some((c) => row[c.key]) ? (
+            <ul className="mt-1 space-y-0.5 text-[11px] text-stone-500">
+              {CRITERIA.map((c) =>
+                row[c.key] ? (
+                  <li key={c.key} className="flex justify-between gap-2">
+                    <span>{c.label}</span>
+                    <span className="font-medium text-stone-700">{row[c.key]}/5</span>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          ) : null}
+        </div>
+      ),
     },
     {
       title: "Review",

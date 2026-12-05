@@ -15,6 +15,6 @@ export const baseApi = createApi({
       return headers;
     },
   }),
-  tagTypes: ["Users", "Artisans", "Categories", "Services", "ArtisanServices", "Stats", "Auth", "Jobs", "Bookings", "Reviews", "Withdrawals", "Referrals"],
+  tagTypes: ["Users", "Artisans", "Categories", "Services", "ArtisanServices", "Stats", "Auth", "Jobs", "Bookings", "Reviews", "Withdrawals", "Referrals", "ReferralRewards", "ReferralWithdrawals", "ReferralCampaigns", "Settings", "Finance", "Tickets"],
   endpoints: () => ({}),
 });

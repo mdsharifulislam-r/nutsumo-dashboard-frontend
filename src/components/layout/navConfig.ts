@@ -2,6 +2,9 @@ import type { ComponentType } from "react";
 import {
   BadgeCheck,
   Briefcase,
+  LifeBuoy,
+  Landmark,
+  Settings,
   Gift,
   Layers,
   LayoutDashboard,
@@ -33,6 +36,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "jobs", label: "Jobs", path: "/jobs", icon: Briefcase },
       { key: "bookings", label: "Bookings", path: "/bookings", icon: Receipt },
       { key: "payouts", label: "Payouts", path: "/payouts", icon: Wallet },
+      { key: "finance", label: "Finance", path: "/finance", icon: Landmark },
+      { key: "support", label: "Support cases", path: "/support", icon: LifeBuoy },
     ],
   },
   {
@@ -57,6 +62,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "reviews", label: "Reviews", path: "/reviews", icon: Star },
     ],
   },
+  {
+    label: "Platform",
+    items: [{ key: "settings", label: "Fees & rewards", path: "/settings", icon: Settings }],
+  },
 ];
 
 export const PAGE_TITLES: Record<string, string> = {
@@ -70,6 +79,9 @@ export const PAGE_TITLES: Record<string, string> = {
   "/offerings": "Custom services",
   "/reviews": "Reviews",
   "/referrals": "Referrals",
+  "/finance": "Finance",
+  "/support": "Support cases",
+  "/settings": "Fees & rewards",
 };
 
 export function titleForPath(pathname: string) {

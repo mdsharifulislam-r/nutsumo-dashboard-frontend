@@ -1,0 +1,81 @@
+import { baseApi } from "../../api/baseApi";
+import type { ItemResponse, NamedRef } from "../operations/operationsApi";
+
+export interface FeeSettings {
+  vatRate: number;
+  nhilRate: number;
+  getFundRate: number;
+  platformFeeRate: number;
+}
+
+/** Referral programme: rewards are a share of the platform fee on the referred user's first qualifying job. */
+export interface ReferralRewardSettings {
+  enabled: boolean;
+  /** % of the platform fee paid to the person who shared the link. */
+  referrerRewardPercent: number;
+  /** % of the platform fee paid to the new user (welcome reward). */
+  refereeRewardPercent: number;
+  /** Cap on referrer + referee; the server rejects anything above 20. */
+  maxCombinedPercent: number;
+  /** Refund/dispute window before a reward becomes available (whole days, 0–365). */
+  holdDays: number;
+  autoApprove: boolean;
+  requireVerification: boolean;
+  minimumJobAmount: number;
+  minimumWithdrawal: number;
+  /** Rewarded referrals per referrer per month; 0 = no limit. */
+  monthlyReferralLimit: number;
+}
+
+export interface PayoutSettings {
+  minimumWithdrawal: number;
+  maximumWithdrawal: number;
+  withdrawalFeeFlat: number;
+  withdrawalFeeRate: number;
+}
+
+export interface PaymentSettings {
+  checkoutCurrency: "usd" | "ghs";
+}
+
+export type SettingsUpdate = {
+  fees?: Partial<FeeSettings>;
+  referral?: Partial<ReferralRewardSettings>;
+  payouts?: Partial<PayoutSettings>;
+  payments?: Partial<PaymentSettings>;
+};
+
+export interface SettingsChange {
+  changedBy?: NamedRef | string | null;
+  changedAt: string;
+  changes: Record<string, { from: unknown; to: unknown }>;
+}
+
+export interface PlatformSettings {
+  _id: string;
+  fees: FeeSettings;
+  referral: ReferralRewardSettings;
+  payouts: PayoutSettings;
+  payments: PaymentSettings;
+  updatedBy?: NamedRef | string | null;
+  updatedAt?: string;
+  changeLog?: SettingsChange[];
+}
+
+export const settingsApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getSettings: builder.query<ItemResponse<PlatformSettings>, void>({
+      query: () => ({ url: "/settings" }),
+      providesTags: [{ type: "Settings", id: "GLOBAL" }],
+    }),
+    updateSettings: builder.mutation<
+      ItemResponse<PlatformSettings>,
+      SettingsUpdate
+    >({
+      query: (body) => ({ url: "/settings", method: "PATCH", body }),
+      invalidatesTags: [{ type: "Settings", id: "GLOBAL" }],
+    }),
+  }),
+});
+
+export const { useGetSettingsQuery, useUpdateSettingsMutation } = settingsApi;

@@ -59,7 +59,16 @@ export default function PayoutsPage() {
     {
       title: "Amount",
       dataIndex: "amount",
-      render: (amount: number) => `GH₵ ${Number(amount || 0).toFixed(2)}`,
+      render: (amount: number, row: WithdrawalRecord) => (
+        <div>
+          <div>GH₵ {Number(amount || 0).toFixed(2)}</div>
+          {row.fee ? (
+            <div className="text-xs text-stone-500">
+              fee GH₵ {Number(row.fee).toFixed(2)} · sent GH₵ {Number(row.netAmount ?? amount - row.fee).toFixed(2)}
+            </div>
+          ) : null}
+        </div>
+      ),
     },
     {
       title: "Destination",
