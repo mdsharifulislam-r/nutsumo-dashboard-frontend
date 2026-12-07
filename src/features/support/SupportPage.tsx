@@ -19,7 +19,8 @@ const STATUSES: TicketStatus[] = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
 const PRIORITIES: TicketPriority[] = ["LOW", "NORMAL", "HIGH", "URGENT"];
 const CATEGORIES: TicketCategory[] = ["REFUND", "DISPUTE", "PAYMENT", "ACCOUNT", "JOB", "OTHER"];
 
-const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replaceAll("_", " ");
+const label = (s?: string | null) =>
+  s ? s.charAt(0) + s.slice(1).toLowerCase().replaceAll("_", " ") : "—";
 
 const statusColor: Record<TicketStatus, string> = {
   OPEN: "gold",
