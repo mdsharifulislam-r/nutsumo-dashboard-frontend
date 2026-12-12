@@ -150,8 +150,12 @@ function DisputeForm({ booking, onDone }: { booking: BookingRecord; onDone: () =
 
 export function BookingDetailDrawer({ booking, onClose }: { booking: BookingRecord | null; onClose: () => void }) {
   const b = booking;
-  const taxes = (b?.vatAmount ?? 0) + (b?.nhilAmount ?? 0) + (b?.getFundLevyAmount ?? 0);
+  // VAT is no longer charged; old bookings paid out before it was removed still carry it (shown as legacy).
+  const legacyVat = b?.vatAmount ?? 0;
+  const taxes = legacyVat + (b?.nhilAmount ?? 0) + (b?.getFundLevyAmount ?? 0);
   const discount = b?.discountAmount ?? 0;
+  const rewardDiscount = b?.rewardDiscount ?? 0;
+  const otherDiscount = Math.max(0, Number((discount - rewardDiscount).toFixed(2)));
   const paid = b ? b.amountPayable ?? (b.totalAmount ?? 0) - discount : 0;
 
   return (
@@ -201,11 +205,18 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
           <div className="rounded-xl border border-stone-200 p-3">
             <p className="mb-1 text-xs font-semibold text-stone-500">Money</p>
             <Row label="Agreed job amount" value={b.totalAmount} />
-            {discount > 0 && <Row label="Referral discount (legacy, Nutsumo-funded)" value={discount} negative />}
+            {rewardDiscount > 0 && (
+              <Row
+                label={`Nutsumo Rewards${b.rewardPointsRedeemed ? ` (${b.rewardPointsRedeemed.toLocaleString()} pts)` : ""}, Nutsumo-funded`}
+                value={rewardDiscount}
+                negative
+              />
+            )}
+            {otherDiscount > 0 && <Row label="Referral discount (legacy, Nutsumo-funded)" value={otherDiscount} negative />}
             <Row label="Customer paid into escrow" value={paid} strong />
             <div className="my-2 rounded-lg bg-stone-50 px-3 py-1">
               <p className="pt-1 text-xs font-semibold text-stone-500">Statutory taxes</p>
-              <Row label={`VAT${pct(b.vatRate)}`} value={b.vatAmount} negative />
+              {legacyVat > 0 && <Row label={`VAT (legacy)${pct(b.vatRate)}`} value={legacyVat} negative />}
               <Row label={`NHIL${pct(b.nhilRate)}`} value={b.nhilAmount} negative />
               <Row label={`GETFund${pct(b.getFundLevyRate)}`} value={b.getFundLevyAmount} negative />
               <Row label="Taxes total" value={taxes} />
@@ -218,6 +229,11 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
               <Row label="Artisan net payout" value={b.artisanPayoutAmount} strong />
             </div>
             {b.refundAmount ? <Row label="Refunded to customer" value={b.refundAmount} /> : null}
+            {b.rewardPointsEarned ? (
+              <p className="pt-1 text-xs text-emerald-700">
+                Customer earned +{b.rewardPointsEarned.toLocaleString()} Nutsumo Rewards points on this job.
+              </p>
+            ) : null}
           </div>
 
           {b.deliveryNotes ? (

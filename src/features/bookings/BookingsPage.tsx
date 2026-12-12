@@ -81,7 +81,9 @@ export default function BookingsPage() {
           <div>
             <p className="font-medium text-stone-900">{number || row._id.slice(-6)}</p>
             <p className="text-xs text-stone-500">{refName(row.job)}</p>
-            {Number(row.discountAmount || 0) > 0 ? (
+            {Number(row.rewardDiscount || 0) > 0 ? (
+              <Tag color="magenta" className="mt-1">Nutsumo Rewards −{formatCurrency(row.rewardDiscount)}</Tag>
+            ) : Number(row.discountAmount || 0) > 0 ? (
               <Tag color="green" className="mt-1">Legacy referral discount {formatCurrency(row.discountAmount)}</Tag>
             ) : null}
             {disputed ? (
@@ -166,12 +168,17 @@ export default function BookingsPage() {
     },
     {
       title: "Taxes",
-      dataIndex: "vatAmount",
+      dataIndex: "nhilAmount",
       align: "right",
-      render: (_: number | undefined, row) =>
-        formatCurrency(
-          Number(((row.vatAmount ?? 0) + (row.nhilAmount ?? 0) + (row.getFundLevyAmount ?? 0)).toFixed(2)),
-        ),
+      // NHIL + GETFund; VAT only appears on old bookings paid out before it was removed.
+      render: (_: number | undefined, row) => (
+        <div>
+          {formatCurrency(Number(((row.nhilAmount ?? 0) + (row.getFundLevyAmount ?? 0)).toFixed(2)))}
+          {Number(row.vatAmount || 0) > 0 ? (
+            <p className="text-[11px] text-stone-400">+ VAT (legacy) {formatCurrency(row.vatAmount)}</p>
+          ) : null}
+        </div>
+      ),
     },
     {
       title: "Platform fee",

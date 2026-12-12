@@ -1,8 +1,8 @@
 import { baseApi } from "../../api/baseApi";
 import type { ItemResponse, NamedRef } from "../operations/operationsApi";
 
+/** Taxes are NHIL + GETFund only (VAT was removed). */
 export interface FeeSettings {
-  vatRate: number;
   nhilRate: number;
   getFundRate: number;
   platformFeeRate: number;
@@ -27,6 +27,27 @@ export interface ReferralRewardSettings {
   monthlyReferralLimit: number;
 }
 
+/** Nutsumo Rewards: customer loyalty points, spent as a Nutsumo-funded checkout discount. */
+export interface RewardSettings {
+  enabled: boolean;
+  /** Points earned per GH₵1 of job value (before the tier multiplier). */
+  pointsPerCedi: number;
+  /** GH₵ value of one point when spent. */
+  pointValue: number;
+  /** Fewest points that can be spent at once (whole number). */
+  minRedeemPoints: number;
+  /** Largest share of a booking that points can pay for, 0–100. */
+  maxRedeemPercent: number;
+  /** One-off points the first time an account is opened (whole number). */
+  welcomeBonusPoints: number;
+  /** Lifetime points needed for Silver / Gold (gold must be higher). */
+  silverThreshold: number;
+  goldThreshold: number;
+  /** Earning multipliers, 1–10 (gold at least silver). */
+  silverMultiplier: number;
+  goldMultiplier: number;
+}
+
 export interface PayoutSettings {
   minimumWithdrawal: number;
   maximumWithdrawal: number;
@@ -43,6 +64,7 @@ export type SettingsUpdate = {
   referral?: Partial<ReferralRewardSettings>;
   payouts?: Partial<PayoutSettings>;
   payments?: Partial<PaymentSettings>;
+  rewards?: Partial<RewardSettings>;
 };
 
 export interface SettingsChange {
@@ -57,6 +79,7 @@ export interface PlatformSettings {
   referral: ReferralRewardSettings;
   payouts: PayoutSettings;
   payments: PaymentSettings;
+  rewards?: RewardSettings;
   updatedBy?: NamedRef | string | null;
   updatedAt?: string;
   changeLog?: SettingsChange[];
@@ -73,7 +96,8 @@ export const settingsApi = baseApi.injectEndpoints({
       SettingsUpdate
     >({
       query: (body) => ({ url: "/settings", method: "PATCH", body }),
-      invalidatesTags: [{ type: "Settings", id: "GLOBAL" }],
+      // Rewards overview and accounts carry values derived from the reward settings.
+      invalidatesTags: [{ type: "Settings", id: "GLOBAL" }, { type: "Rewards", id: "OVERVIEW" }, { type: "Rewards", id: "LIST" }],
     }),
   }),
 });

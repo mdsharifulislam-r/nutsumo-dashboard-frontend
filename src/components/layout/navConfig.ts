@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import {
+  Award,
   BadgeCheck,
   Briefcase,
   LifeBuoy,
@@ -52,6 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
         badgeKey: "pendingVerifications",
       },
       { key: "referrals", label: "Referrals", path: "/referrals", icon: Gift },
+      { key: "rewards", label: "Nutsumo Rewards", path: "/rewards", icon: Award },
     ],
   },
   {
@@ -79,6 +81,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/offerings": "Custom services",
   "/reviews": "Reviews",
   "/referrals": "Referrals",
+  "/rewards": "Nutsumo Rewards",
   "/finance": "Finance",
   "/support": "Support cases",
   "/settings": "Fees & rewards",

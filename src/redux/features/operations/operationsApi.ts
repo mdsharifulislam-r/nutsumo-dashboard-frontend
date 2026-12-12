@@ -91,6 +91,7 @@ export interface BookingRecord {
   customer?: NamedRef | string;
   artisan?: NamedRef | string;
   // Fee snapshot (rates frozen when the booking was created)
+  /** VAT is no longer charged; only bookings paid out before it was removed have it (legacy). */
   vatRate?: number;
   vatAmount?: number;
   nhilRate?: number;
@@ -101,6 +102,10 @@ export interface BookingRecord {
   platformServiceFeeRate?: number;
   platformServiceFeeAmount?: number;
   discountAmount?: number;
+  /** Nutsumo Rewards: points spent at checkout, their GH₵ value (Nutsumo-funded) and points earned on payout. */
+  rewardPointsRedeemed?: number;
+  rewardDiscount?: number;
+  rewardPointsEarned?: number;
   amountPayable?: number | null;
   rateType?: string;
   paidAt?: string;
@@ -132,9 +137,14 @@ export interface MoneyBucket {
   bookings: number;
   jobValue: number;
   collected: number;
-  taxes: { vat: number; nhil: number; getFund: number; total: number };
+  taxes: { nhil: number; getFund: number; total: number };
+  /** VAT withheld on bookings made before VAT was removed (usually 0). */
+  legacyVat?: number;
   platformFees: number;
+  /** All customer discounts Nutsumo covered (Nutsumo Rewards included). */
   referralDiscounts: number;
+  /** The part of referralDiscounts that came from Nutsumo Rewards points. */
+  rewardDiscounts?: number;
   platformNetEarnings: number;
   artisanNet: number;
 }

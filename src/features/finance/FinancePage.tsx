@@ -35,6 +35,10 @@ function Row({ label, value, strong, negative, hint }: { label: string; value?: 
 
 /** Where the money from paid bookings goes, for one period. */
 function Breakdown({ title, bucket }: { title: string; bucket?: MoneyBucket }) {
+  // referralDiscounts is every Nutsumo-funded discount; rewardDiscounts is the Nutsumo Rewards part of it.
+  const rewardDiscounts = bucket?.rewardDiscounts ?? 0;
+  const otherDiscounts = Math.max(0, Number(((bucket?.referralDiscounts ?? 0) - rewardDiscounts).toFixed(2)));
+  const legacyVat = bucket?.legacyVat ?? 0;
   return (
     <GlassCard>
       <p className="mb-2 text-sm font-semibold text-stone-900">{title}</p>
@@ -43,19 +47,23 @@ function Breakdown({ title, bucket }: { title: string; bucket?: MoneyBucket }) {
       ) : (
         <>
           <Row label="Job value" value={bucket.jobValue} hint={`${bucket.bookings} paid bookings`} />
-          <Row label="Legacy referral discounts (Nutsumo-funded)" value={bucket.referralDiscounts} negative />
+          {rewardDiscounts > 0 && <Row label="Nutsumo Rewards discounts (Nutsumo-funded)" value={rewardDiscounts} negative />}
+          {otherDiscounts > 0 && (
+            <Row label="Legacy referral discounts (Nutsumo-funded)" value={otherDiscounts} negative />
+          )}
           <Row label="Collected from customers" value={bucket.collected} strong />
           <div className="my-2 rounded-lg bg-stone-50 px-3 py-1">
             <p className="pt-1 text-xs font-semibold text-stone-500">Statutory taxes (to remit)</p>
-            <Row label="VAT" value={bucket.taxes.vat} />
             <Row label="NHIL" value={bucket.taxes.nhil} />
             <Row label="GETFund levy" value={bucket.taxes.getFund} />
             <Row label="Taxes total" value={bucket.taxes.total} strong />
+            {legacyVat > 0 && <Row label="VAT (legacy)" value={legacyVat} hint="old bookings only" />}
           </div>
           <div className="rounded-lg bg-stone-50 px-3 py-1">
             <p className="pt-1 text-xs font-semibold text-stone-500">Nutsumo</p>
             <Row label="Platform fees" value={bucket.platformFees} />
-            <Row label="Less legacy referral discounts" value={bucket.referralDiscounts} negative />
+            {rewardDiscounts > 0 && <Row label="Less Nutsumo Rewards discounts" value={rewardDiscounts} negative />}
+            {otherDiscounts > 0 && <Row label="Less legacy referral discounts" value={otherDiscounts} negative />}
             <Row label="Platform net earnings" value={bucket.platformNetEarnings} strong />
           </div>
           <div className="mt-2 border-t border-stone-100 pt-1">
@@ -76,7 +84,7 @@ export default function FinancePage() {
   return (
     <div>
       <PageHeader
-        description="Revenue from paid bookings (escrow held or paid). Taxes are collected for remittance and kept separate from Nutsumo's platform fee. Amounts in GH₵."
+        description="Revenue from paid bookings (escrow held or paid). Taxes (NHIL and GETFund; no VAT) are collected for remittance and kept separate from Nutsumo's platform fee. Amounts in GH₵."
         actions={
           <Segmented options={RANGES} value={days} onChange={(value) => setDays(Number(value))} />
         }
@@ -107,7 +115,7 @@ export default function FinancePage() {
         <StatCard
           title="Platform net earnings (all time)"
           value={money(f?.total.platformNetEarnings)}
-          subtitle="Platform fees minus legacy referral discounts"
+          subtitle="Platform fees minus Nutsumo-funded discounts (rewards and legacy referrals)"
           icon={<Landmark size={18} />}
           accentColor="bg-emerald-50 text-emerald-700"
           loading={isLoading}

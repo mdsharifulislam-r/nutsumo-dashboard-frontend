@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Button, InputNumber, Popconfirm, Select, Skeleton, Switch, Table, Tag } from "antd";
 import { toast } from "sonner";
-import { CreditCard, Gift, History, Percent, Wallet } from "lucide-react";
+import { Award, CreditCard, Gift, History, Percent, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
@@ -15,18 +15,19 @@ import {
   type PlatformSettings,
   type SettingsUpdate,
   type ReferralRewardSettings,
+  type RewardSettings,
   type SettingsChange,
 } from "@/redux/features/settings/settingsApi";
 
 const FEE_FIELDS: { key: keyof FeeSettings; label: string; group: "tax" | "platform" }[] = [
-  { key: "vatRate", label: "VAT", group: "tax" },
   { key: "nhilRate", label: "NHIL", group: "tax" },
   { key: "getFundRate", label: "GETFund levy", group: "tax" },
   { key: "platformFeeRate", label: "Platform fee (Nutsumo)", group: "platform" },
 ];
 
 const FIELD_LABELS: Record<string, string> = {
-  "fees.vatRate": "VAT %",
+  // VAT was removed; kept so earlier change-log entries still read well.
+  "fees.vatRate": "VAT % (removed)",
   "fees.nhilRate": "NHIL %",
   "fees.getFundRate": "GETFund %",
   "fees.platformFeeRate": "Platform fee %",
@@ -52,7 +53,78 @@ const FIELD_LABELS: Record<string, string> = {
   "payouts.withdrawalFeeFlat": "Withdrawal fee (GH₵)",
   "payouts.withdrawalFeeRate": "Withdrawal fee %",
   "payments.checkoutCurrency": "Checkout currency",
+  "rewards.enabled": "Nutsumo Rewards on",
+  "rewards.pointsPerCedi": "Points per GH₵1",
+  "rewards.pointValue": "Point value (GH₵)",
+  "rewards.minRedeemPoints": "Minimum points to spend",
+  "rewards.maxRedeemPercent": "Max % of booking paid with points",
+  "rewards.welcomeBonusPoints": "Welcome bonus points",
+  "rewards.silverThreshold": "Silver from (lifetime points)",
+  "rewards.goldThreshold": "Gold from (lifetime points)",
+  "rewards.silverMultiplier": "Silver multiplier",
+  "rewards.goldMultiplier": "Gold multiplier",
 };
+
+const DEFAULT_REWARDS: RewardSettings = {
+  enabled: true,
+  pointsPerCedi: 1,
+  pointValue: 0.01,
+  minRedeemPoints: 500,
+  maxRedeemPercent: 10,
+  welcomeBonusPoints: 100,
+  silverThreshold: 1000,
+  goldThreshold: 5000,
+  silverMultiplier: 1.25,
+  goldMultiplier: 1.5,
+};
+
+const REWARD_KEYS = Object.keys(DEFAULT_REWARDS) as (keyof RewardSettings)[];
+
+const pickRewards = (value?: Partial<RewardSettings> | null): RewardSettings =>
+  Object.fromEntries(REWARD_KEYS.map((k) => [k, value?.[k] ?? DEFAULT_REWARDS[k]])) as unknown as RewardSettings;
+
+const REWARD_NUMBER_FIELDS: {
+  key: Exclude<keyof RewardSettings, "enabled">;
+  label: string;
+  help: string;
+  min: number;
+  max: number;
+  step: number;
+  integer?: boolean;
+  prefix?: string;
+  suffix?: string;
+}[] = [
+  { key: "pointsPerCedi", label: "Points per GH₵1", help: "Earned on the job amount, before the tier multiplier.", min: 0, max: 100, step: 0.5 },
+  { key: "pointValue", label: "Value of one point", help: "What one point takes off the bill.", min: 0, max: 100, step: 0.001, prefix: "GH₵" },
+  { key: "minRedeemPoints", label: "Minimum points to spend", help: "Fewest points usable at checkout.", min: 0, max: 10_000_000, step: 50, integer: true, suffix: "pts" },
+  { key: "maxRedeemPercent", label: "Max share of a booking", help: "Cap on the discount per booking.", min: 0, max: 100, step: 1, suffix: "%" },
+  { key: "welcomeBonusPoints", label: "Welcome bonus", help: "Given once, when the account is first opened.", min: 0, max: 1_000_000, step: 10, integer: true, suffix: "pts" },
+];
+
+const REWARD_TIER_FIELDS: typeof REWARD_NUMBER_FIELDS = [
+  { key: "silverThreshold", label: "Silver from", help: "Lifetime points.", min: 0, max: 100_000_000, step: 100, integer: true, suffix: "pts" },
+  { key: "silverMultiplier", label: "Silver multiplier", help: "1–10.", min: 1, max: 10, step: 0.05, prefix: "×" },
+  { key: "goldThreshold", label: "Gold from", help: "Lifetime points, above Silver.", min: 0, max: 100_000_000, step: 100, integer: true, suffix: "pts" },
+  { key: "goldMultiplier", label: "Gold multiplier", help: "1–10, at least Silver's.", min: 1, max: 10, step: 0.05, prefix: "×" },
+];
+
+/** Same rules as the server's settings validation. */
+const rewardsErrorFor = (r: RewardSettings): string | null => {
+  for (const f of [...REWARD_NUMBER_FIELDS, ...REWARD_TIER_FIELDS]) {
+    const v = r[f.key];
+    if (!Number.isFinite(v) || v < f.min || v > f.max) return `${f.label} must be between ${f.min} and ${f.max.toLocaleString()}.`;
+    if (f.integer && !Number.isInteger(v)) return `${f.label} must be a whole number.`;
+  }
+  if (r.goldThreshold <= r.silverThreshold) return "Gold must start at more lifetime points than Silver.";
+  if (r.goldMultiplier < r.silverMultiplier) return "The Gold multiplier must be at least the Silver multiplier.";
+  return null;
+};
+
+const FEE_KEYS: (keyof FeeSettings)[] = ["nhilRate", "getFundRate", "platformFeeRate"];
+
+/** Only the current fee keys: older documents may still carry vatRate, which must not be sent back. */
+const pickFees = (value?: Partial<FeeSettings> | null): FeeSettings =>
+  Object.fromEntries(FEE_KEYS.map((k) => [k, Number(value?.[k] ?? 0)])) as unknown as FeeSettings;
 
 const DEFAULT_REFERRAL: ReferralRewardSettings = {
   enabled: true,
@@ -89,7 +161,7 @@ export default function SettingsPage() {
   if (isLoading || !settings) {
     return (
       <div>
-        <PageHeader description="Every charge on the platform: taxes, the platform fee, withdrawal limits and fees, checkout currency and referral rewards." />
+        <PageHeader description="Every charge on the platform: taxes (NHIL and GETFund), the platform fee, withdrawal limits and fees, checkout currency, referral rewards and Nutsumo Rewards points." />
         <GlassCard>
           <Skeleton active paragraph={{ rows: 8 }} />
         </GlassCard>
@@ -103,7 +175,17 @@ export default function SettingsPage() {
 
 function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const [update, { isLoading: saving }] = useUpdateSettingsMutation();
-  const [fees, setFees] = useState<FeeSettings>(settings.fees);
+  const savedFees = pickFees(settings.fees);
+  const [fees, setFees] = useState<FeeSettings>(savedFees);
+  const savedRewards = pickRewards(settings.rewards);
+  const [rewards, setRewards] = useState<RewardSettings>(savedRewards);
+  const rewardChanges = changed(savedRewards, rewards);
+  const rewardsError = rewardsErrorFor(rewards);
+  const rewardExampleJob = 200;
+  const rewardExampleEarned = Math.floor(rewardExampleJob * rewards.pointsPerCedi);
+  const rewardExampleSpend = Math.max(rewards.minRedeemPoints, 1);
+  const rewardExampleOff = Number((rewardExampleSpend * rewards.pointValue).toFixed(2));
+  const rewardExampleCap = Number(((rewardExampleJob * rewards.maxRedeemPercent) / 100).toFixed(2));
   const savedReferral = pickReferral(settings.referral);
   const [referral, setReferral] = useState<ReferralRewardSettings>(savedReferral);
   const savedPayouts = { ...DEFAULT_PAYOUTS, ...(settings.payouts || {}) };
@@ -124,9 +206,9 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         ? "The fixed fee must be lower than the minimum withdrawal."
         : null;
 
-  const taxTotal = fees.vatRate + fees.nhilRate + fees.getFundRate;
+  const taxTotal = fees.nhilRate + fees.getFundRate;
   const totalDeduction = taxTotal + fees.platformFeeRate;
-  const feeChanges = changed(settings.fees, fees);
+  const feeChanges = changed(savedFees, fees);
   const example = 1000;
   const referralChanges = changed(savedReferral, referral);
   const combinedPercent = referral.referrerRewardPercent + referral.refereeRewardPercent;
@@ -182,7 +264,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
 
   return (
     <div>
-      <PageHeader description="Tax rates, the platform fee and referral rewards. New rates apply to bookings created after you save; existing bookings keep the rates they were created with." />
+      <PageHeader description="Tax rates (NHIL and GETFund; no VAT), the platform fee, referral rewards and Nutsumo Rewards points. New rates apply to bookings created after you save; existing bookings keep the rates they were created with." />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* FEES */}
@@ -191,13 +273,14 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             <Percent size={16} className="text-primary" /> Taxes and platform fee
           </p>
           <p className="mb-4 text-xs text-stone-500">
-            Deducted from the artisan&apos;s payout. Customers pay the agreed job amount.
+            Deducted from the artisan&apos;s payout. Customers pay the agreed job amount. Nutsumo does not charge VAT;
+            statutory taxes are NHIL and the GETFund levy only.
           </p>
 
           <div className="space-y-3">
             {FEE_FIELDS.map((field, i) => (
               <div key={field.key}>
-                {i === 0 && <p className="mb-1.5 text-xs font-semibold text-stone-500">Statutory taxes</p>}
+                {i === 0 && <p className="mb-1.5 text-xs font-semibold text-stone-500">Statutory taxes (NHIL + GETFund)</p>}
                 {field.group === "platform" && <p className="mb-1.5 mt-4 text-xs font-semibold text-stone-500">Nutsumo</p>}
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor={field.key} className="text-sm text-stone-700">{field.label}</label>
@@ -217,7 +300,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           </div>
 
           <div className="mt-4 rounded-lg bg-stone-50 p-3 text-sm">
-            <p className="flex justify-between"><span className="text-stone-600">Taxes</span><span className="font-semibold">{taxTotal.toFixed(2)}%</span></p>
+            <p className="flex justify-between"><span className="text-stone-600">Taxes (NHIL + GETFund)</span><span className="font-semibold">{taxTotal.toFixed(2)}%</span></p>
             <p className="flex justify-between"><span className="text-stone-600">Platform fee</span><span className="font-semibold">{fees.platformFeeRate.toFixed(2)}%</span></p>
             <p className="flex justify-between border-t border-stone-200 pt-1.5 mt-1.5"><span className="font-semibold text-stone-900">Total deducted</span><span className="font-semibold">{totalDeduction.toFixed(2)}%</span></p>
             <p className="mt-2 text-xs text-stone-500">
@@ -231,7 +314,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           )}
 
           <div className="mt-4 flex justify-end gap-2">
-            <Button disabled={!Object.keys(feeChanges).length} onClick={() => setFees(settings.fees)}>
+            <Button disabled={!Object.keys(feeChanges).length} onClick={() => setFees(savedFees)}>
               Reset
             </Button>
             <Popconfirm
@@ -491,6 +574,102 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           </div>
         </GlassCard>
       </div>
+
+      {/* NUTSUMO REWARDS */}
+      <GlassCard className="mt-5" id="rewards">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+            <Award size={16} className="text-primary" /> Nutsumo Rewards
+          </p>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-stone-700">Programme on</span>
+            <Switch checked={rewards.enabled} onChange={(v) => setRewards({ ...rewards, enabled: v })} />
+          </div>
+        </div>
+        <p className="mb-4 text-xs text-stone-500">
+          Customers earn points when a job is completed and paid out, and spend them as a checkout discount. Nutsumo pays
+          the discount; the professional&apos;s payout never changes. Tiers go by lifetime points. Changes apply to points
+          earned and spent after saving.
+        </p>
+
+        <div className="grid grid-cols-1 gap-4 text-sm lg:grid-cols-2">
+          <div className="space-y-2 rounded-lg border border-stone-200 p-3">
+            <p className="font-medium text-stone-900">Earning and spending</p>
+            {REWARD_NUMBER_FIELDS.map((f) => (
+              <div key={f.key} className="flex items-center justify-between gap-3">
+                <label htmlFor={`rw-${f.key}`} className="text-stone-600">
+                  {f.label}
+                  <span className="block text-xs text-stone-400">{f.help}</span>
+                </label>
+                <InputNumber
+                  id={`rw-${f.key}`}
+                  min={f.min}
+                  max={f.max}
+                  step={f.step}
+                  precision={f.integer ? 0 : undefined}
+                  value={rewards[f.key]}
+                  onChange={(v) => setRewards({ ...rewards, [f.key]: Number(v ?? 0) })}
+                  addonBefore={f.prefix}
+                  addonAfter={f.suffix}
+                  className="w-40 shrink-0"
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-stone-200 p-3">
+            <p className="font-medium text-stone-900">Tiers</p>
+            <p className="text-xs text-stone-500">Bronze: from 0 lifetime points, ×1.</p>
+            {REWARD_TIER_FIELDS.map((f) => (
+              <div key={f.key} className="flex items-center justify-between gap-3">
+                <label htmlFor={`rw-${f.key}`} className="text-stone-600">
+                  {f.label}
+                  <span className="block text-xs text-stone-400">{f.help}</span>
+                </label>
+                <InputNumber
+                  id={`rw-${f.key}`}
+                  min={f.min}
+                  max={f.max}
+                  step={f.step}
+                  precision={f.integer ? 0 : undefined}
+                  value={rewards[f.key]}
+                  onChange={(v) => setRewards({ ...rewards, [f.key]: Number(v ?? 0) })}
+                  addonBefore={f.prefix}
+                  addonAfter={f.suffix}
+                  className="w-40 shrink-0"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-lg bg-stone-50 p-3 text-xs text-stone-600">
+          Example: a {formatCurrency(rewardExampleJob)} job earns <strong>{rewardExampleEarned.toLocaleString()} points</strong>{" "}
+          (Bronze; {Math.floor(rewardExampleJob * rewards.pointsPerCedi * rewards.silverMultiplier).toLocaleString()} at Silver,{" "}
+          {Math.floor(rewardExampleJob * rewards.pointsPerCedi * rewards.goldMultiplier).toLocaleString()} at Gold);{" "}
+          <strong>{rewardExampleSpend.toLocaleString()} points = {formatCurrency(rewardExampleOff)} off</strong>. Points can pay
+          for at most {formatCurrency(rewardExampleCap)} ({rewards.maxRedeemPercent}%) of that job.
+        </div>
+
+        {rewardsError && <Alert className="mt-3" type="error" showIcon message={rewardsError} />}
+
+        <div className="mt-4 flex justify-end gap-2">
+          <Button disabled={!Object.keys(rewardChanges).length} onClick={() => setRewards(savedRewards)}>
+            Reset
+          </Button>
+          <Popconfirm
+            title="Save Nutsumo Rewards settings?"
+            description="Applies to points earned and spent from now on."
+            okText="Save"
+            disabled={!Object.keys(rewardChanges).length || !!rewardsError}
+            onConfirm={() => save({ rewards: rewardChanges }, "Nutsumo Rewards settings saved")}
+          >
+            <Button type="primary" loading={saving} disabled={!Object.keys(rewardChanges).length || !!rewardsError}>
+              Save Nutsumo Rewards
+            </Button>
+          </Popconfirm>
+        </div>
+      </GlassCard>
 
       <GlassCard className="mt-5">
         <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-stone-900">
