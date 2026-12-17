@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button, Input, Popconfirm, Select, Table, Tag, type TableProps } from "antd";
 import { BookingDetailDrawer } from "./BookingDetailDrawer";
 import { toast } from "sonner";
@@ -81,6 +81,17 @@ export default function BookingsPage() {
           <div>
             <p className="font-medium text-stone-900">{number || row._id.slice(-6)}</p>
             <p className="text-xs text-stone-500">{refName(row.job)}</p>
+            {row.recurringPlan ? (
+              <Link
+                to={`/recurring?plan=${row.recurringPlan}`}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Tag color="purple" className="mt-1 cursor-pointer">
+                  Repeat visit{row.occurrenceNumber ? ` #${row.occurrenceNumber}` : ""}
+                  {row.paymentSource === "AUTO" ? " · auto-pay" : ""}
+                </Tag>
+              </Link>
+            ) : null}
             {Number(row.rewardDiscount || 0) > 0 ? (
               <Tag color="magenta" className="mt-1">Nutsumo Rewards −{formatCurrency(row.rewardDiscount)}</Tag>
             ) : Number(row.discountAmount || 0) > 0 ? (

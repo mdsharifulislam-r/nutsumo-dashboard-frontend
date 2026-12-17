@@ -129,6 +129,11 @@ export interface BookingRecord {
   } | null;
   refundAmount?: number;
   stripePaymentIntentId?: string;
+  /** Set on visits booked from a recurring plan. */
+  recurringPlan?: string | null;
+  occurrenceNumber?: number;
+  scheduledFor?: string;
+  paymentSource?: "CHECKOUT" | "AUTO";
 }
 
 export type DisputeDecision = "RELEASE_TO_ARTISAN" | "REFUND_CUSTOMER" | "RESUME_WORK";

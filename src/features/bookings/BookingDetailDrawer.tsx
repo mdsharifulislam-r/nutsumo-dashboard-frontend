@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Alert, Button, Drawer, Input, Popconfirm, Radio, Tag } from "antd";
 import { toast } from "sonner";
 import { Scale } from "lucide-react";
@@ -171,6 +172,13 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
             <Tag>{b.status.replaceAll("_", " ")}</Tag>
             {b.paymentStatus ? <Tag>Escrow: {b.paymentStatus.replaceAll("_", " ")}</Tag> : null}
             {b.payoutStatus ? <Tag>Payout: {b.payoutStatus}</Tag> : null}
+            {b.recurringPlan ? (
+              <Link to={`/recurring?plan=${b.recurringPlan}`} onClick={onClose}>
+                <Tag color="purple" className="cursor-pointer">
+                  Repeat visit{b.occurrenceNumber ? ` #${b.occurrenceNumber}` : ""} · view plan
+                </Tag>
+              </Link>
+            ) : null}
             {b.disputeStatus && b.disputeStatus !== "NONE" ? (
               <Tag color={b.disputeStatus === "OPEN" ? "red" : "green"}>Dispute {b.disputeStatus.toLowerCase()}</Tag>
             ) : null}
