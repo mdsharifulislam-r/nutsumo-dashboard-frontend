@@ -60,7 +60,7 @@ export default function ReviewsPage() {
         <div>
           <p className="text-stone-800">{comment || "—"}</p>
           {row.reply?.comment ? (
-            <p className="mt-1 text-xs text-stone-500">Artisan: {row.reply.comment}</p>
+            <p className="mt-1 text-xs text-stone-500">Worker: {row.reply.comment}</p>
           ) : null}
         </div>
       ),
@@ -72,7 +72,7 @@ export default function ReviewsPage() {
       render: (customer) => refName(customer),
     },
     {
-      title: "Artisan",
+      title: "Worker",
       dataIndex: "artisan",
       width: 160,
       render: (artisan) => refName(artisan),
@@ -99,7 +99,7 @@ export default function ReviewsPage() {
 
   return (
     <div>
-      <PageHeader description="Public feedback left after a completed booking, including the artisan's reply." />
+      <PageHeader description="Public feedback left after a completed booking, including the worker's reply." />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="w-full max-w-xs">

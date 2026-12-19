@@ -77,6 +77,17 @@ export const artisansApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** A worker profile by its own id (old links used the profile id instead of the user id). */
+    getWorkerProfileById: builder.query<
+      { success: boolean; data: { _id: string; user?: string | { _id: string } | null } },
+      string
+    >({
+      query: (profileId) => ({
+        url: `/artisan-profile/${profileId}`,
+        method: "GET",
+      }),
+    }),
+
     verifyArtisanIdentity: builder.mutation<
       SingleUserResponse,
       {
@@ -113,5 +124,6 @@ export const artisansApi = baseApi.injectEndpoints({
 export const {
   useGetArtisansQuery,
   useGetArtisanServicesQuery,
+  useGetWorkerProfileByIdQuery,
   useVerifyArtisanIdentityMutation,
 } = artisansApi;

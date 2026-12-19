@@ -37,6 +37,7 @@ import type { ApiUser } from "@/redux/features/users/users.types";
 import { formatDate, getInitials } from "@/lib/utils";
 import { toast } from "sonner";
 import { getImageUrl } from "@/lib/getImageUrl";
+import { roleLabel } from "@/lib/workerProfile";
 
 export default function UsersPage() {
   const navigate = useNavigate();
@@ -47,6 +48,7 @@ export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [verifiedFilter, setVerifiedFilter] = useState("all");
 
   // Status modal
   const [modalUser, setModalUser] = useState<ApiUser | null>(null);
@@ -61,6 +63,7 @@ export default function UsersPage() {
     searchTerm: searchTerm || undefined,
     role: roleFilter !== "all" ? roleFilter : undefined,
     status: statusFilter !== "all" ? statusFilter : undefined,
+    verified: verifiedFilter === "all" ? undefined : verifiedFilter === "true",
   });
 
   const [deleteUser, { isLoading: isDeleting }] = useDeleteUserMutation();
@@ -136,7 +139,7 @@ export default function UsersPage() {
           }
           className="font-semibold uppercase text-[11px]"
         >
-          {role}
+          {roleLabel(role)}
         </Tag>
       ),
     },
@@ -271,7 +274,7 @@ export default function UsersPage() {
             }}
             options={[
               { label: "All Roles", value: "all" },
-              { label: "Artisans", value: "ARTISAN" },
+              { label: "Workers", value: "ARTISAN" },
               { label: "Customers", value: "USER" },
               { label: "Admins", value: "ADMIN" },
             ]}
@@ -289,6 +292,21 @@ export default function UsersPage() {
               { label: "Active", value: "active" },
               { label: "Blocked", value: "blocked" },
               { label: "Pending", value: "pending" },
+              { label: "Rejected", value: "rejected" },
+            ]}
+          />
+
+          <Select
+            value={verifiedFilter}
+            onChange={(val) => {
+              setVerifiedFilter(val);
+              setPage(1);
+            }}
+            className="w-40"
+            options={[
+              { label: "Verified or not", value: "all" },
+              { label: "Email verified", value: "true" },
+              { label: "Not verified yet", value: "false" },
             ]}
           />
         </div>

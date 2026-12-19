@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { NAV_GROUPS, type NavItem } from "./navConfig";
+import { NAV_GROUPS, isNavItemActive, type NavItem } from "./navConfig";
+import { useStaffAccess } from "@/features/auth/access";
 import { cn } from "@/lib/utils";
 import { useGetUserStatsQuery } from "@/redux/features/users/usersApi";
 import { useAppSelector } from "@/redux/hooks";
@@ -15,13 +16,15 @@ export function Sidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAppSelector(selectCurrentUser);
-  const { data: statsRes } = useGetUserStatsQuery();
+  const { canSeeItem, canSection } = useStaffAccess();
+  // The worker badge needs people access; skip the call for staff without it.
+  const { data: statsRes } = useGetUserStatsQuery(undefined, { skip: !canSection("people") });
   const pendingCount = statsRes?.data?.pendingVerifications ?? 0;
 
-  const isPathActive = (path: string) => {
-    if (path === "/") return location.pathname === "/";
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
-  };
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(canSeeItem),
+  })).filter((group) => group.items.length > 0);
 
   const handleItemClick = (item: NavItem) => {
     navigate(item.path);
@@ -40,14 +43,14 @@ export function Sidebar({
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
-        {NAV_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.label} className="mb-5">
             <p className="px-3 pb-2 text-[11px] font-medium text-stone-400">
               {group.label}
             </p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isPathActive(item.path);
+                const active = isNavItemActive(item, location.pathname);
                 const Icon = item.icon;
                 const showBadge =
                   item.badgeKey === "pendingVerifications" && pendingCount > 0;
@@ -84,7 +87,7 @@ export function Sidebar({
       <div className="border-t border-[#f3e8ea] px-5 py-4">
         <p className="truncate text-sm font-medium text-stone-900">{user?.name || "Admin"}</p>
         <p className="mt-0.5 truncate text-xs text-stone-400">
-          {user?.role?.replaceAll("_", " ") || "Operations"}
+          {user?.staffTitle || user?.role?.replaceAll("_", " ") || "Operations"}
         </p>
       </div>
     </aside>

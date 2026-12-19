@@ -1,10 +1,13 @@
 import { baseApi } from "../../api/baseApi";
 import type { ItemResponse, NamedRef } from "../operations/operationsApi";
 
-/** Taxes are NHIL + GETFund only (VAT was removed). */
+/**
+ * Nutsumo no longer charges taxes: the server always returns nhilRate and
+ * getFundRate as 0 and ignores them on update. Only the platform fee is set here.
+ */
 export interface FeeSettings {
-  nhilRate: number;
-  getFundRate: number;
+  nhilRate?: number;
+  getFundRate?: number;
   platformFeeRate: number;
 }
 

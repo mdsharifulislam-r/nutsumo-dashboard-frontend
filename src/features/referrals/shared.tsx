@@ -7,7 +7,7 @@ import { FRAUD_FLAG_LABELS, type ReferralPerson } from "@/redux/features/referra
 
 export const ROLE_OPTIONS = [
   { label: "Customers", value: "USER" },
-  { label: "Professionals", value: "ARTISAN" },
+  { label: "Workers", value: "ARTISAN" },
 ];
 
 export function money(amount?: number | null) {
@@ -16,13 +16,13 @@ export function money(amount?: number | null) {
 }
 
 export function roleLabel(role?: string) {
-  if (role === "ARTISAN") return "Professional";
+  if (role === "ARTISAN") return "Worker";
   if (role === "USER") return "Customer";
   return role || "—";
 }
 
 export function RoleTag({ role }: { role?: string }) {
-  if (role === "ARTISAN") return <Tag color="magenta">Professional</Tag>;
+  if (role === "ARTISAN") return <Tag color="magenta">Worker</Tag>;
   if (role === "USER") return <Tag color="blue">Customer</Tag>;
   return <Tag>{role || "—"}</Tag>;
 }

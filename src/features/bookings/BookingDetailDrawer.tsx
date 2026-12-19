@@ -17,8 +17,8 @@ const pct = (n?: number) => (typeof n === "number" ? ` (${Number(n.toFixed(2))}%
 const DECISIONS: { value: DisputeDecision; label: string; help: string }[] = [
   {
     value: "RELEASE_TO_ARTISAN",
-    label: "Release to artisan",
-    help: "Marks the job completed. The artisan's net payout becomes pending approval.",
+    label: "Release to worker",
+    help: "Marks the job completed. The worker's net payout becomes pending approval.",
   },
   {
     value: "REFUND_CUSTOMER",
@@ -116,7 +116,7 @@ function DisputeForm({ booking, onDone }: { booking: BookingRecord; onDone: () =
               className="mt-2"
               type="warning"
               showIcon
-              message="No Stripe payment is linked to this booking. If the Stripe refund fails, refund manually and record the reference."
+              title="No Stripe payment is linked to this booking. If the Stripe refund fails, refund manually and record the reference."
             />
           )}
         </div>
@@ -153,7 +153,10 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
   const b = booking;
   // VAT is no longer charged; old bookings paid out before it was removed still carry it (shown as legacy).
   const legacyVat = b?.vatAmount ?? 0;
-  const taxes = legacyVat + (b?.nhilAmount ?? 0) + (b?.getFundLevyAmount ?? 0);
+  const nhil = b?.nhilAmount ?? 0;
+  const getFund = b?.getFundLevyAmount ?? 0;
+  // Nutsumo no longer charges taxes; only older bookings carry them, so the block shows only when > 0.
+  const taxes = Number((legacyVat + nhil + getFund).toFixed(2));
   const discount = b?.discountAmount ?? 0;
   const rewardDiscount = b?.rewardDiscount ?? 0;
   const otherDiscount = Math.max(0, Number((discount - rewardDiscount).toFixed(2)));
@@ -163,7 +166,7 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
     <Drawer
       open={!!b}
       onClose={onClose}
-      width={560}
+      size={560}
       title={b ? `Booking ${b.bookingNumber || b._id.slice(-6)}` : "Booking"}
     >
       {b && (
@@ -190,7 +193,7 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
               <p className="font-medium text-stone-900">{refName(b.customer)}</p>
             </div>
             <div>
-              <p className="text-xs text-stone-500">Artisan</p>
+              <p className="text-xs text-stone-500">Worker</p>
               <p className="font-medium text-stone-900">{refName(b.artisan)}</p>
             </div>
             <div className="col-span-2">
@@ -222,19 +225,21 @@ export function BookingDetailDrawer({ booking, onClose }: { booking: BookingReco
             )}
             {otherDiscount > 0 && <Row label="Referral discount (legacy, Nutsumo-funded)" value={otherDiscount} negative />}
             <Row label="Customer paid into escrow" value={paid} strong />
-            <div className="my-2 rounded-lg bg-stone-50 px-3 py-1">
-              <p className="pt-1 text-xs font-semibold text-stone-500">Statutory taxes</p>
-              {legacyVat > 0 && <Row label={`VAT (legacy)${pct(b.vatRate)}`} value={legacyVat} negative />}
-              <Row label={`NHIL${pct(b.nhilRate)}`} value={b.nhilAmount} negative />
-              <Row label={`GETFund${pct(b.getFundLevyRate)}`} value={b.getFundLevyAmount} negative />
-              <Row label="Taxes total" value={taxes} />
-            </div>
-            <div className="rounded-lg bg-stone-50 px-3 py-1">
+            {taxes > 0 && (
+              <div className="my-2 rounded-lg bg-stone-50 px-3 py-1">
+                <p className="pt-1 text-xs font-semibold text-stone-500">Taxes (older bookings)</p>
+                {legacyVat > 0 && <Row label={`VAT${pct(b.vatRate)}`} value={legacyVat} negative />}
+                {nhil > 0 && <Row label={`NHIL${pct(b.nhilRate)}`} value={nhil} negative />}
+                {getFund > 0 && <Row label={`GETFund${pct(b.getFundLevyRate)}`} value={getFund} negative />}
+                <Row label="Taxes total" value={taxes} />
+              </div>
+            )}
+            <div className={`${taxes > 0 ? "" : "mt-2 "}rounded-lg bg-stone-50 px-3 py-1`}>
               <p className="pt-1 text-xs font-semibold text-stone-500">Nutsumo</p>
               <Row label={`Platform fee${pct(b.platformServiceFeeRate)}`} value={b.platformServiceFeeAmount} negative />
             </div>
             <div className="mt-2 border-t border-stone-100 pt-1">
-              <Row label="Artisan net payout" value={b.artisanPayoutAmount} strong />
+              <Row label="Worker net payout" value={b.artisanPayoutAmount} strong />
             </div>
             {b.refundAmount ? <Row label="Refunded to customer" value={b.refundAmount} /> : null}
             {b.rewardPointsEarned ? (

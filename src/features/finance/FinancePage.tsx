@@ -39,6 +39,11 @@ function Breakdown({ title, bucket }: { title: string; bucket?: MoneyBucket }) {
   const rewardDiscounts = bucket?.rewardDiscounts ?? 0;
   const otherDiscounts = Math.max(0, Number(((bucket?.referralDiscounts ?? 0) - rewardDiscounts).toFixed(2)));
   const legacyVat = bucket?.legacyVat ?? 0;
+  const nhil = bucket?.taxes?.nhil ?? 0;
+  const getFund = bucket?.taxes?.getFund ?? 0;
+  const taxTotal = bucket?.taxes?.total ?? 0;
+  // Nutsumo no longer charges taxes: the block only appears when older bookings in the period carried some.
+  const hasTaxes = nhil > 0 || getFund > 0 || taxTotal > 0 || legacyVat > 0;
   return (
     <GlassCard>
       <p className="mb-2 text-sm font-semibold text-stone-900">{title}</p>
@@ -52,14 +57,16 @@ function Breakdown({ title, bucket }: { title: string; bucket?: MoneyBucket }) {
             <Row label="Legacy referral discounts (Nutsumo-funded)" value={otherDiscounts} negative />
           )}
           <Row label="Collected from customers" value={bucket.collected} strong />
-          <div className="my-2 rounded-lg bg-stone-50 px-3 py-1">
-            <p className="pt-1 text-xs font-semibold text-stone-500">Statutory taxes (to remit)</p>
-            <Row label="NHIL" value={bucket.taxes.nhil} />
-            <Row label="GETFund levy" value={bucket.taxes.getFund} />
-            <Row label="Taxes total" value={bucket.taxes.total} strong />
-            {legacyVat > 0 && <Row label="VAT (legacy)" value={legacyVat} hint="old bookings only" />}
-          </div>
-          <div className="rounded-lg bg-stone-50 px-3 py-1">
+          {hasTaxes && (
+            <div className="my-2 rounded-lg bg-stone-50 px-3 py-1">
+              <p className="pt-1 text-xs font-semibold text-stone-500">Taxes (older bookings, to remit)</p>
+              {nhil > 0 && <Row label="NHIL" value={nhil} />}
+              {getFund > 0 && <Row label="GETFund levy" value={getFund} />}
+              {taxTotal > 0 && <Row label="Taxes total" value={taxTotal} strong />}
+              {legacyVat > 0 && <Row label="VAT" value={legacyVat} hint="old bookings only" />}
+            </div>
+          )}
+          <div className={`${hasTaxes ? "" : "mt-2 "}rounded-lg bg-stone-50 px-3 py-1`}>
             <p className="pt-1 text-xs font-semibold text-stone-500">Nutsumo</p>
             <Row label="Platform fees" value={bucket.platformFees} />
             {rewardDiscounts > 0 && <Row label="Less Nutsumo Rewards discounts" value={rewardDiscounts} negative />}
@@ -67,7 +74,7 @@ function Breakdown({ title, bucket }: { title: string; bucket?: MoneyBucket }) {
             <Row label="Platform net earnings" value={bucket.platformNetEarnings} strong />
           </div>
           <div className="mt-2 border-t border-stone-100 pt-1">
-            <Row label="Owed to artisans (net)" value={bucket.artisanNet} strong />
+            <Row label="Owed to workers (net)" value={bucket.artisanNet} strong />
           </div>
         </>
       )}
@@ -84,7 +91,7 @@ export default function FinancePage() {
   return (
     <div>
       <PageHeader
-        description="Revenue from paid bookings (escrow held or paid). Taxes (NHIL and GETFund; no VAT) are collected for remittance and kept separate from Nutsumo's platform fee. Amounts in GH₵."
+        description="Revenue from paid bookings (escrow held or paid). Nutsumo no longer charges taxes; tax lines appear only for older bookings that carried them. Amounts in GH₵."
         actions={
           <Segmented options={RANGES} value={days} onChange={(value) => setDays(Number(value))} />
         }
@@ -136,7 +143,7 @@ export default function FinancePage() {
                 key={d.date}
                 className="group relative flex-1 rounded-t bg-primary/70 hover:bg-primary"
                 style={{ height: `${Math.max(d.collected > 0 ? 4 : 1, (d.collected / maxCollected) * 100)}%` }}
-                title={`${d.date}: collected ${money(d.collected)} · ${d.bookings} bookings · taxes ${money(d.taxes)} · platform fees ${money(d.platformFees)} · net ${money(d.platformNetEarnings)}`}
+                title={`${d.date}: collected ${money(d.collected)} · ${d.bookings} bookings${d.taxes > 0 ? ` · taxes (older bookings) ${money(d.taxes)}` : ""} · platform fees ${money(d.platformFees)} · net ${money(d.platformNetEarnings)}`}
               />
             ))}
           </div>
@@ -158,7 +165,7 @@ export default function FinancePage() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <GlassCard>
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-900">
-            <Banknote size={16} className="text-primary" /> Artisan payouts
+            <Banknote size={16} className="text-primary" /> Worker payouts
           </p>
           {!f ? (
             <Skeleton active paragraph={{ rows: 4 }} />
@@ -167,7 +174,7 @@ export default function FinancePage() {
               <Row label="Held in escrow (work not confirmed)" value={f.payouts.inEscrow} />
               <Row label="Awaiting approval" value={f.payouts.awaitingApproval} />
               <Row label="Approved, not released" value={f.payouts.approved} />
-              <Row label="Released to artisan wallets" value={f.payouts.released} strong />
+              <Row label="Released to worker wallets" value={f.payouts.released} strong />
               <Link to="/bookings" className="mt-3 inline-block text-sm font-semibold text-primary">
                 Approve and release payouts →
               </Link>

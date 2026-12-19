@@ -19,17 +19,12 @@ import {
   type SettingsChange,
 } from "@/redux/features/settings/settingsApi";
 
-const FEE_FIELDS: { key: keyof FeeSettings; label: string; group: "tax" | "platform" }[] = [
-  { key: "nhilRate", label: "NHIL", group: "tax" },
-  { key: "getFundRate", label: "GETFund levy", group: "tax" },
-  { key: "platformFeeRate", label: "Platform fee (Nutsumo)", group: "platform" },
-];
-
 const FIELD_LABELS: Record<string, string> = {
   // VAT was removed; kept so earlier change-log entries still read well.
   "fees.vatRate": "VAT % (removed)",
-  "fees.nhilRate": "NHIL %",
-  "fees.getFundRate": "GETFund %",
+  // Taxes were removed; kept so earlier change-log entries still read well.
+  "fees.nhilRate": "NHIL % (removed)",
+  "fees.getFundRate": "GETFund % (removed)",
   "fees.platformFeeRate": "Platform fee %",
   "referral.enabled": "Referral programme on",
   "referral.referrerRewardPercent": "Referrer reward % of fee",
@@ -46,8 +41,8 @@ const FIELD_LABELS: Record<string, string> = {
   "referral.customerRewardEnabled": "Customer reward on (old)",
   "referral.customerRewardValue": "Customer discount % (old)",
   "referral.customerMaxDiscount": "Customer discount cap (old)",
-  "referral.artisanRewardEnabled": "Artisan reward on (old)",
-  "referral.artisanRewardValue": "Artisan credit (old)",
+  "referral.artisanRewardEnabled": "Worker reward on (old)",
+  "referral.artisanRewardValue": "Worker credit (old)",
   "payouts.minimumWithdrawal": "Minimum withdrawal",
   "payouts.maximumWithdrawal": "Maximum withdrawal",
   "payouts.withdrawalFeeFlat": "Withdrawal fee (GH₵)",
@@ -120,11 +115,11 @@ const rewardsErrorFor = (r: RewardSettings): string | null => {
   return null;
 };
 
-const FEE_KEYS: (keyof FeeSettings)[] = ["nhilRate", "getFundRate", "platformFeeRate"];
-
-/** Only the current fee keys: older documents may still carry vatRate, which must not be sent back. */
-const pickFees = (value?: Partial<FeeSettings> | null): FeeSettings =>
-  Object.fromEntries(FEE_KEYS.map((k) => [k, Number(value?.[k] ?? 0)])) as unknown as FeeSettings;
+/** Only the platform fee is editable: taxes (NHIL, GETFund, VAT) are no longer charged and never sent. */
+type EditableFees = Pick<FeeSettings, "platformFeeRate">;
+const pickFees = (value?: Partial<FeeSettings> | null): EditableFees => ({
+  platformFeeRate: Number(value?.platformFeeRate ?? 0),
+});
 
 const DEFAULT_REFERRAL: ReferralRewardSettings = {
   enabled: true,
@@ -161,7 +156,7 @@ export default function SettingsPage() {
   if (isLoading || !settings) {
     return (
       <div>
-        <PageHeader description="Every charge on the platform: taxes (NHIL and GETFund), the platform fee, withdrawal limits and fees, checkout currency, referral rewards and Nutsumo Rewards points." />
+        <PageHeader description="Every charge on the platform: the platform fee, withdrawal limits and fees, checkout currency, referral rewards and Nutsumo Rewards points." />
         <GlassCard>
           <Skeleton active paragraph={{ rows: 8 }} />
         </GlassCard>
@@ -176,7 +171,7 @@ export default function SettingsPage() {
 function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const [update, { isLoading: saving }] = useUpdateSettingsMutation();
   const savedFees = pickFees(settings.fees);
-  const [fees, setFees] = useState<FeeSettings>(savedFees);
+  const [fees, setFees] = useState<EditableFees>(savedFees);
   const savedRewards = pickRewards(settings.rewards);
   const [rewards, setRewards] = useState<RewardSettings>(savedRewards);
   const rewardChanges = changed(savedRewards, rewards);
@@ -206,8 +201,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         ? "The fixed fee must be lower than the minimum withdrawal."
         : null;
 
-  const taxTotal = fees.nhilRate + fees.getFundRate;
-  const totalDeduction = taxTotal + fees.platformFeeRate;
+  const totalDeduction = fees.platformFeeRate;
   const feeChanges = changed(savedFees, fees);
   const example = 1000;
   const referralChanges = changed(savedReferral, referral);
@@ -264,53 +258,43 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
 
   return (
     <div>
-      <PageHeader description="Tax rates (NHIL and GETFund; no VAT), the platform fee, referral rewards and Nutsumo Rewards points. New rates apply to bookings created after you save; existing bookings keep the rates they were created with." />
+      <PageHeader description="The platform fee, referral rewards and Nutsumo Rewards points. A new fee applies to bookings created after you save; existing bookings keep the rate they were created with." />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* FEES */}
         <GlassCard>
           <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-stone-900">
-            <Percent size={16} className="text-primary" /> Taxes and platform fee
+            <Percent size={16} className="text-primary" /> Platform fee
           </p>
           <p className="mb-4 text-xs text-stone-500">
-            Deducted from the artisan&apos;s payout. Customers pay the agreed job amount. Nutsumo does not charge VAT;
-            statutory taxes are NHIL and the GETFund levy only.
+            Nutsumo&apos;s fee, deducted from the worker&apos;s payout. Customers pay the agreed job amount. Nutsumo
+            does not charge taxes (no VAT, NHIL or GETFund) on new bookings.
           </p>
 
-          <div className="space-y-3">
-            {FEE_FIELDS.map((field, i) => (
-              <div key={field.key}>
-                {i === 0 && <p className="mb-1.5 text-xs font-semibold text-stone-500">Statutory taxes (NHIL + GETFund)</p>}
-                {field.group === "platform" && <p className="mb-1.5 mt-4 text-xs font-semibold text-stone-500">Nutsumo</p>}
-                <div className="flex items-center justify-between gap-3">
-                  <label htmlFor={field.key} className="text-sm text-stone-700">{field.label}</label>
-                  <InputNumber
-                    id={field.key}
-                    min={0}
-                    max={100}
-                    step={0.5}
-                    value={fees[field.key]}
-                    onChange={(v) => setFees({ ...fees, [field.key]: Number(v ?? 0) })}
-                    addonAfter="%"
-                    className="w-36"
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="platformFeeRate" className="text-sm text-stone-700">Platform fee (Nutsumo)</label>
+            <InputNumber
+              id="platformFeeRate"
+              min={0}
+              max={100}
+              step={0.5}
+              value={fees.platformFeeRate}
+              onChange={(v) => setFees({ ...fees, platformFeeRate: Number(v ?? 0) })}
+              addonAfter="%"
+              className="w-36"
+            />
           </div>
 
           <div className="mt-4 rounded-lg bg-stone-50 p-3 text-sm">
-            <p className="flex justify-between"><span className="text-stone-600">Taxes (NHIL + GETFund)</span><span className="font-semibold">{taxTotal.toFixed(2)}%</span></p>
-            <p className="flex justify-between"><span className="text-stone-600">Platform fee</span><span className="font-semibold">{fees.platformFeeRate.toFixed(2)}%</span></p>
-            <p className="flex justify-between border-t border-stone-200 pt-1.5 mt-1.5"><span className="font-semibold text-stone-900">Total deducted</span><span className="font-semibold">{totalDeduction.toFixed(2)}%</span></p>
+            <p className="flex justify-between"><span className="font-semibold text-stone-900">Total deducted</span><span className="font-semibold">{totalDeduction.toFixed(2)}%</span></p>
             <p className="mt-2 text-xs text-stone-500">
-              Example: on a {formatCurrency(example)} job the artisan receives{" "}
+              Example: on a {formatCurrency(example)} job the worker receives{" "}
               <strong>{formatCurrency(Number((example * (1 - totalDeduction / 100)).toFixed(2)))}</strong>.
             </p>
           </div>
 
           {totalDeduction >= 100 && (
-            <Alert className="mt-3" type="error" showIcon message="Taxes plus the platform fee must total less than 100%." />
+            <Alert className="mt-3" type="error" showIcon title="The platform fee must be less than 100%." />
           )}
 
           <div className="mt-4 flex justify-end gap-2">
@@ -318,11 +302,11 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
               Reset
             </Button>
             <Popconfirm
-              title="Save new rates?"
-              description="Only bookings created from now on use the new rates."
+              title="Save the new fee?"
+              description="Only bookings created from now on use the new rate."
               okText="Save"
               disabled={!Object.keys(feeChanges).length || totalDeduction >= 100}
-              onConfirm={() => save({ fees: feeChanges }, "Fee rates saved")}
+              onConfirm={() => save({ fees: feeChanges }, "Platform fee saved")}
             >
               <Button type="primary" loading={saving} disabled={!Object.keys(feeChanges).length || totalDeduction >= 100}>
                 Save rates
@@ -337,7 +321,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             <Gift size={16} className="text-primary" /> Referral rewards
           </p>
           <p className="mb-4 text-xs text-stone-500">
-            Customers and professionals earn a share of Nutsumo&apos;s platform fee (not the job value) when someone they
+            Customers and workers earn a share of Nutsumo&apos;s platform fee (not the job value) when someone they
             referred completes their first qualifying job. Signing up alone earns nothing. Rewards go into a separate
             referral wallet. Changes apply to rewards created after saving.
           </p>
@@ -401,7 +385,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-stone-600">
                   Require verification
-                  <span className="block text-xs text-stone-400">Email for customers; identity too for professionals.</span>
+                  <span className="block text-xs text-stone-400">Email for customers; identity too for workers.</span>
                 </span>
                 <Switch
                   checked={referral.requireVerification}
@@ -453,7 +437,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             <strong>{formatCurrency(exampleReferee)}</strong>.
           </div>
 
-          {referralError && <Alert className="mt-3" type="error" showIcon message={referralError} />}
+          {referralError && <Alert className="mt-3" type="error" showIcon title={referralError} />}
 
           <div className="mt-4 flex justify-end gap-2">
             <Button disabled={!Object.keys(referralChanges).length} onClick={() => setReferral(savedReferral)}>
@@ -481,7 +465,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             <Wallet size={16} className="text-primary" /> Withdrawals
           </p>
           <p className="mb-4 text-xs text-stone-500">
-            Limits and fees for artisans moving their balance out. The fee is kept by Nutsumo; the rest is transferred.
+            Limits and fees for workers moving their balance out. The fee is kept by Nutsumo; the rest is transferred.
           </p>
           <div className="space-y-3 text-sm">
             {(
@@ -512,7 +496,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             Example: withdrawing {formatCurrency(exampleWithdrawal)} costs <strong>{formatCurrency(exampleFee)}</strong> and sends{" "}
             <strong>{formatCurrency(Number((exampleWithdrawal - exampleFee).toFixed(2)))}</strong>.
           </div>
-          {payoutError && <Alert className="mt-3" type="error" showIcon message={payoutError} />}
+          {payoutError && <Alert className="mt-3" type="error" showIcon title={payoutError} />}
           <div className="mt-4 flex justify-end gap-2">
             <Button disabled={!Object.keys(payoutChanges).length} onClick={() => setPayouts(savedPayouts)}>
               Reset
@@ -553,7 +537,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             className="mt-4"
             type="warning"
             showIcon
-            message="Amounts are not converted"
+            title="Amounts are not converted"
             description="Job prices are in GH₵. With USD selected, a GH₵ 100 job is charged as $100. Switch to GHS once your Stripe account can charge and pay out in cedis."
           />
           <div className="mt-4 flex justify-end gap-2">
@@ -588,7 +572,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         </div>
         <p className="mb-4 text-xs text-stone-500">
           Customers earn points when a job is completed and paid out, and spend them as a checkout discount. Nutsumo pays
-          the discount; the professional&apos;s payout never changes. Tiers go by lifetime points. Changes apply to points
+          the discount; the worker&apos;s payout never changes. Tiers go by lifetime points. Changes apply to points
           earned and spent after saving.
         </p>
 
@@ -651,7 +635,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           for at most {formatCurrency(rewardExampleCap)} ({rewards.maxRedeemPercent}%) of that job.
         </div>
 
-        {rewardsError && <Alert className="mt-3" type="error" showIcon message={rewardsError} />}
+        {rewardsError && <Alert className="mt-3" type="error" showIcon title={rewardsError} />}
 
         <div className="mt-4 flex justify-end gap-2">
           <Button disabled={!Object.keys(rewardChanges).length} onClick={() => setRewards(savedRewards)}>

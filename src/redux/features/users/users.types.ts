@@ -21,6 +21,20 @@ export interface OfferedService {
   description?: string;
 }
 
+export interface WorkerProfileRef {
+  _id: string;
+  user?: string | { _id: string };
+  businessName?: string;
+  trade?: string;
+  bio?: string;
+  location?: string;
+  experienceYears?: number;
+  availabilityStatus?: AvailabilityStatus;
+  completedJobs?: number;
+  rating?: number;
+  reviewsCount?: number;
+}
+
 export interface ApiUser {
   _id: string;
   name: string;
@@ -48,6 +62,9 @@ export interface ApiUser {
   selfie?: string;
   identityStatus?: IdentityStatus;
   identityRejectionReason?: string;
+
+  // Populated ArtisanProfile (workers); a bare id when not populated
+  artisanProfile?: WorkerProfileRef | string | null;
 
   // Referral tracking
   referralCode?: string;

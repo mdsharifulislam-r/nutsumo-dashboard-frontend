@@ -38,7 +38,7 @@ const TYPE_META: Record<CampaignType, { label: string; color: string; help: stri
 const AUDIENCE_LABELS: Record<CampaignAudience, string> = {
   ALL: "Everyone",
   USER: "Customers",
-  ARTISAN: "Professionals",
+  ARTISAN: "Workers",
 };
 
 interface FormValues {

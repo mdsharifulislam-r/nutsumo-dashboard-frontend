@@ -1,11 +1,35 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
-import { Drawer } from "antd";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { Button, Drawer } from "antd";
+import { Lock } from "lucide-react";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { useStaffAccess } from "@/features/auth/access";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
+function NoAccess() {
+  return (
+    <GlassCard className="mx-auto mt-6 max-w-lg text-center">
+      <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#fff1f3] text-[#FE375D]">
+        <Lock size={18} />
+      </span>
+      <h2 className="text-lg font-semibold text-stone-900">You don&apos;t have access to this section</h2>
+      <p className="mt-1 text-sm text-stone-500">
+        Your staff account wasn&apos;t given this part of the dashboard. Ask a full-access admin if you need it.
+      </p>
+      <Link to="/">
+        <Button type="primary" className="mt-4">
+          Go to overview
+        </Button>
+      </Link>
+    </GlassCard>
+  );
+}
+
 export function DashboardLayout() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const location = useLocation();
+  const { canOpenPath } = useStaffAccess();
 
   return (
     <div className="flex min-h-screen bg-[#f6f4f1]">
@@ -28,7 +52,7 @@ export function DashboardLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onToggleSidebar={() => setMobileDrawerOpen(true)} />
         <main className="w-full flex-1 px-4 py-6 md:px-8 md:py-7">
-          <Outlet />
+          {canOpenPath(location.pathname) ? <Outlet /> : <NoAccess />}
         </main>
       </div>
     </div>

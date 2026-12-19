@@ -6,6 +6,8 @@ import { logout, selectCurrentUser } from "@/redux/features/auth/authSlice";
 import { getInitials } from "@/lib/utils";
 import { toast } from "sonner";
 import { titleForPath } from "./navConfig";
+import { NotificationBell } from "./NotificationBell";
+import { baseApi } from "@/redux/api/baseApi";
 
 interface TopbarProps {
   onToggleSidebar?: () => void;
@@ -19,6 +21,8 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
 
   const handleLogout = () => {
     dispatch(logout());
+    // Forget everything cached for this account (access, notifications, lists).
+    dispatch(baseApi.util.resetApiState());
     toast.success("Signed out");
     navigate("/login");
   };
@@ -59,6 +63,8 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
         </h1>
       </div>
 
+      <div className="flex items-center gap-1.5">
+      <NotificationBell />
       <Dropdown menu={{ items: userMenuItems }} trigger={["click"]} placement="bottomRight">
         <button
           type="button"
@@ -69,10 +75,11 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
           </span>
           <span className="hidden text-left text-xs md:block">
             <span className="block font-medium text-stone-800">{user?.name || "Admin"}</span>
-            <span className="block text-stone-500">{user?.role?.replaceAll("_", " ")}</span>
+            <span className="block text-stone-500">{user?.staffTitle || user?.role?.replaceAll("_", " ")}</span>
           </span>
         </button>
       </Dropdown>
+      </div>
     </header>
   );
 }

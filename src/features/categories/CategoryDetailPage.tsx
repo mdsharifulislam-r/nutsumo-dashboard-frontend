@@ -273,7 +273,7 @@ export default function CategoryDetailPage() {
           />
           <Popconfirm
             title="Delete this service?"
-            description="Artisans offering this service might be affected."
+            description="Workers offering this service might be affected."
             onConfirm={() => handleDeleteService(record._id)}
             okText="Delete"
             cancelText="Cancel"
@@ -345,7 +345,7 @@ export default function CategoryDetailPage() {
 
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed pt-1">
                 {category.description ||
-                  "Official category folder. All services under this folder are cataloged for artisans."}
+                  "Official category folder. All services under this folder are cataloged for workers."}
               </p>
             </div>
           </div>
@@ -581,7 +581,7 @@ export default function CategoryDetailPage() {
 
                       {/* Description */}
                       <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4 min-h-[32px]">
-                        {svc.description || "Professional service offering for artisans."}
+                        {svc.description || "Professional service offering for workers."}
                       </p>
                     </div>
 
@@ -612,7 +612,7 @@ export default function CategoryDetailPage() {
                         </Button>
                         <Popconfirm
                           title="Delete this service?"
-                          description="Artisans offering this service might be affected."
+                          description="Workers offering this service might be affected."
                           onConfirm={() => handleDeleteService(svc._id)}
                           okText="Delete"
                           cancelText="Cancel"

@@ -98,7 +98,7 @@ export default function RecurringPlansPage() {
       ),
     },
     { title: "Customer", dataIndex: "customer", render: (v) => <Person value={v} /> },
-    { title: "Pro", dataIndex: "artisan", render: (v) => <Person value={v} /> },
+    { title: "Worker", dataIndex: "artisan", render: (v) => <Person value={v} /> },
     {
       title: "How often",
       dataIndex: "frequency",

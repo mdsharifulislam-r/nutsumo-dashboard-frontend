@@ -33,15 +33,20 @@ import {
 import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
 import { toast } from "sonner";
 import { getImageUrl } from "@/lib/getImageUrl";
+import { apiErrorMessage } from "@/lib/ref";
+import { roleLabel, withWorkerProfile } from "@/lib/workerProfile";
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  // currentData: never show the previous person while another id is loading.
   const {
-    data: userRes,
+    currentData: userRes,
     isLoading,
+    isFetching,
+    error,
     refetch,
   } = useGetUserByIdQuery(id || "", {
     skip: !id,
@@ -51,9 +56,11 @@ export default function UserDetailPage() {
     useChangeUserStatusMutation();
   const [deleteUser, { isLoading: isDeleting }] = useDeleteUserMutation();
 
-  const user = userRes?.data;
+  const user = withWorkerProfile(userRes?.data);
+  const errorStatus =
+    error && typeof error === "object" && "status" in error ? error.status : undefined;
 
-  if (isLoading) {
+  if (isLoading || (isFetching && !user)) {
     return (
       <div className="py-20 text-center">
         <Spin size="large" />
@@ -61,10 +68,35 @@ export default function UserDetailPage() {
     );
   }
 
+  if (!user && errorStatus === 403) {
+    return (
+      <GlassCard className="p-8 text-center">
+        <h3 className="text-lg font-bold text-slate-800">No access to this person</h3>
+        <p className="text-slate-500 text-sm mt-1">
+          {apiErrorMessage(error, "Your staff account can't open people records.")}
+        </p>
+      </GlassCard>
+    );
+  }
+
+  if (!user && error && errorStatus !== 404 && errorStatus !== 400) {
+    return (
+      <GlassCard className="p-8 text-center">
+        <h3 className="text-lg font-bold text-slate-800">Couldn't load this person</h3>
+        <p className="text-slate-500 text-sm mt-1">
+          {apiErrorMessage(error, "Something went wrong. Try again.")}
+        </p>
+        <Button type="primary" onClick={() => refetch()} className="mt-4 bg-[#FE375D] border-none">
+          Try again
+        </Button>
+      </GlassCard>
+    );
+  }
+
   if (!user) {
     return (
       <GlassCard className="p-8 text-center">
-        <h3 className="text-lg font-bold text-slate-800">User Not Found</h3>
+        <h3 className="text-lg font-bold text-slate-800">Person not found</h3>
         <p className="text-slate-500 text-sm mt-1">
           The requested user record could not be found or has been deleted.
         </p>
@@ -74,7 +106,7 @@ export default function UserDetailPage() {
           onClick={() => navigate("/users")}
           className="mt-4 bg-[#FE375D] border-none"
         >
-          Back to Users
+          Back to People
         </Button>
       </GlassCard>
     );
@@ -105,6 +137,8 @@ export default function UserDetailPage() {
   };
 
   const isArtisan = user.role === "ARTISAN";
+  // Workers who switched to the customer side still have a worker profile.
+  const hasWorkerProfile = isArtisan || Boolean(user.artisanProfile);
 
   return (
     <div className="space-y-6">
@@ -119,14 +153,14 @@ export default function UserDetailPage() {
         </Button>
 
         <div className="flex items-center gap-2">
-          {isArtisan && (
+          {hasWorkerProfile && (
             <Button
               type="primary"
               icon={<SafetyCertificateOutlined />}
-              onClick={() => navigate(`/artisans/${user._id}`)}
+              onClick={() => navigate(`/workers/${user._id}`)}
               className="bg-emerald-600 hover:bg-emerald-700 border-none font-semibold rounded-xl"
             >
-              Open Artisan Verification
+              Open worker page
             </Button>
           )}
 
@@ -198,7 +232,7 @@ export default function UserDetailPage() {
                   }
                   className="font-bold uppercase text-xs"
                 >
-                  {user.role}
+                  {roleLabel(user.role)}
                 </Tag>
                 <StatusTag status={user.status} type="user" />
               </div>
@@ -249,7 +283,7 @@ export default function UserDetailPage() {
               <Descriptions.Item label="Location">
                 {user.location || "Ghana"}
               </Descriptions.Item>
-              <Descriptions.Item label="Role">{user.role}</Descriptions.Item>
+              <Descriptions.Item label="Role">{roleLabel(user.role)}</Descriptions.Item>
               <Descriptions.Item label="Email Verified">
                 {user.verified ? (
                   <Tag color="success">Verified</Tag>
@@ -284,12 +318,11 @@ export default function UserDetailPage() {
             </Descriptions>
           </GlassCard>
 
-          {/* Artisan Profile Details (if Artisan) */}
-          {isArtisan && (
+          {/* Worker Profile Details */}
+          {hasWorkerProfile && (
             <GlassCard className="p-6">
               <h3 className="text-base font-bold text-slate-900 mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
-                <ToolOutlined className="text-[#FE375D]" /> Artisan Professional
-                Profile
+                <ToolOutlined className="text-[#FE375D]" /> Worker profile
               </h3>
 
               <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
@@ -352,7 +385,7 @@ export default function UserDetailPage() {
             </div>
           </GlassCard>
 
-          {isArtisan && (
+          {hasWorkerProfile && (
             <GlassCard className="p-6 bg-gradient-to-br from-rose-50/50 to-white border-rose-100">
               <div className="flex items-center gap-3 mb-3">
                 <SafetyCertificateOutlined className="text-2xl text-[#FE375D]" />
@@ -368,7 +401,7 @@ export default function UserDetailPage() {
               <Button
                 type="primary"
                 block
-                onClick={() => navigate(`/artisans/${user._id}`)}
+                onClick={() => navigate(`/workers/${user._id}`)}
                 className="bg-[#FE375D] hover:bg-[#e0284e] border-none font-semibold rounded-xl text-xs"
               >
                 Inspect Verification Documents

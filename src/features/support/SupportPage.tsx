@@ -227,7 +227,7 @@ export default function SupportPage() {
 
   return (
     <div>
-      <PageHeader description="Support requests and disputes raised by customers and artisans, including those created through the AI assistant. Resolve booking disputes from Bookings." />
+      <PageHeader description="Support requests and disputes raised by customers and workers, including those created through the AI assistant. Resolve booking disputes from Bookings." />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Segmented

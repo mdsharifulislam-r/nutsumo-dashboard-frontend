@@ -174,7 +174,7 @@ function JobDrawer({ jobId, onClose }: { jobId: string | null; onClose: () => vo
             {quotesLoading ? (
               <p className="text-stone-500">Loading quotations…</p>
             ) : quotes.length === 0 ? (
-              <p className="text-stone-500">No artisan has quoted this job yet.</p>
+              <p className="text-stone-500">No worker has quoted this job yet.</p>
             ) : (
               <ul className="space-y-2">
                 {quotes.map((quote) => (

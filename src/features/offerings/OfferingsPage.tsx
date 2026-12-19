@@ -69,7 +69,7 @@ export default function OfferingsPage() {
       ),
     },
     {
-      title: "Artisan",
+      title: "Worker",
       dataIndex: "artisan",
       render: (artisan) => refName(artisan),
     },
@@ -118,7 +118,7 @@ export default function OfferingsPage() {
   return (
     <div>
       <PageHeader
-        description="Artisans can already offer a service that is not in the catalog. Accepting one creates the official category and service so the next person can pick it."
+        description="Workers can already offer a service that is not in the catalog. Accepting one creates the official category and service so the next person can pick it."
         actions={
           <Segmented
             value={queue}
@@ -163,7 +163,7 @@ export default function OfferingsPage() {
           rows={3}
           value={reason}
           maxLength={300}
-          placeholder="Optional note for the artisan"
+          placeholder="Optional note for the worker"
           onChange={(event) => setReason(event.target.value)}
         />
       </Modal>

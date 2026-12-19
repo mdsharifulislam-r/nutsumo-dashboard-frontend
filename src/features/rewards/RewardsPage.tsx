@@ -25,7 +25,7 @@ export default function RewardsPage() {
   return (
     <div>
       <PageHeader
-        description="Customers earn points on every completed, paid-out job and spend them as a checkout discount. Nutsumo pays the discount; the professional's payout never changes. Higher tiers (by lifetime points) earn faster."
+        description="Customers earn points on every completed, paid-out job and spend them as a checkout discount. Nutsumo pays the discount; the worker's payout never changes. Higher tiers (by lifetime points) earn faster."
         actions={
           <Link to="/settings" className="text-sm font-semibold text-primary">
             Rewards settings →

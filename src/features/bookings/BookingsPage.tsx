@@ -8,6 +8,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { apiErrorMessage, refName } from "@/lib/ref";
 import {
   useApprovePayoutMutation,
+  useGetBookingQuery,
   useGetBookingsQuery,
   useReleasePayoutMutation,
   type BookingRecord,
@@ -38,12 +39,14 @@ function tone(value?: string) {
 export default function BookingsPage() {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = searchParams.get("status");
   const [status, setStatus] = useState<string | undefined>(
     initialStatus && STATUSES.includes(initialStatus) ? initialStatus : undefined,
   );
   const [selected, setSelected] = useState<BookingRecord | null>(null);
+  // ?booking=<id> (from notifications and other links) opens that booking's drawer.
+  const linkedBookingId = searchParams.get("booking");
   const [paymentStatus, setPaymentStatus] = useState<string>();
   const [payoutStatus, setPayoutStatus] = useState<string>();
 
@@ -59,6 +62,30 @@ export default function BookingsPage() {
   const [releasePayout, { isLoading: releasing }] = useReleasePayoutMutation();
 
   const bookings = data?.data ?? [];
+
+  const linkedOnPage = linkedBookingId ? bookings.find((b) => b._id === linkedBookingId) : undefined;
+  const { currentData: linkedRes, isError: linkedError } = useGetBookingQuery(linkedBookingId ?? "", {
+    skip: !linkedBookingId || !!linkedOnPage || isLoading,
+  });
+  const linkedBooking = linkedOnPage ?? linkedRes?.data ?? null;
+  // Keep the open drawer in sync with the latest list data after an action.
+  const drawerBooking = selected
+    ? bookings.find((b) => b._id === selected._id) ?? selected
+    : linkedBooking;
+
+  const closeDrawer = () => {
+    setSelected(null);
+    if (linkedBookingId) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("booking");
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  // Hide the tax column unless a booking on this page carries historic taxes.
+  const showTaxes = bookings.some(
+    (b) => Number(b.nhilAmount || 0) + Number(b.getFundLevyAmount || 0) + Number(b.vatAmount || 0) > 0,
+  );
 
   const run = async (action: () => Promise<unknown>, success: string) => {
     try {
@@ -109,7 +136,7 @@ export default function BookingsPage() {
                 {canApprove ? (
                   <Popconfirm
                     title="Approve this payout?"
-                    description="The artisan can be paid after this. Funds stay recorded until you release them."
+                    description="The worker can be paid after this. Funds stay recorded until you release them."
                     okText="Approve"
                     onConfirm={() =>
                       run(() => approvePayout({ id: row._id }).unwrap(), "Payout approved")
@@ -123,7 +150,7 @@ export default function BookingsPage() {
                 {canRelease ? (
                   <Popconfirm
                     title="Release the payout?"
-                    description="Moves the artisan's net into their Nutsumo balance. They withdraw it to bank or mobile money."
+                    description="Moves the worker's net into their Nutsumo balance. They withdraw it to bank or mobile money."
                     okText="Release"
                     onConfirm={() =>
                       run(
@@ -149,7 +176,7 @@ export default function BookingsPage() {
       render: (customer) => refName(customer),
     },
     {
-      title: "Artisan",
+      title: "Worker",
       dataIndex: "artisan",
       render: (artisan) => refName(artisan),
     },
@@ -177,20 +204,29 @@ export default function BookingsPage() {
       render: (amount: number | undefined, row) =>
         formatCurrency(row.amountPayable ?? (amount ?? 0) - (row.discountAmount ?? 0)),
     },
-    {
-      title: "Taxes",
-      dataIndex: "nhilAmount",
-      align: "right",
-      // NHIL + GETFund; VAT only appears on old bookings paid out before it was removed.
-      render: (_: number | undefined, row) => (
-        <div>
-          {formatCurrency(Number(((row.nhilAmount ?? 0) + (row.getFundLevyAmount ?? 0)).toFixed(2)))}
-          {Number(row.vatAmount || 0) > 0 ? (
-            <p className="text-[11px] text-stone-400">+ VAT (legacy) {formatCurrency(row.vatAmount)}</p>
-          ) : null}
-        </div>
-      ),
-    },
+    ...(showTaxes
+      ? [
+          {
+            title: "Taxes (older bookings)",
+            dataIndex: "nhilAmount",
+            align: "right" as const,
+            // Nutsumo no longer charges taxes; only older bookings carry NHIL, GETFund or VAT.
+            render: (_: number | undefined, row: BookingRecord) => {
+              const levies = Number(((row.nhilAmount ?? 0) + (row.getFundLevyAmount ?? 0)).toFixed(2));
+              const vat = Number(row.vatAmount || 0);
+              if (levies <= 0 && vat <= 0) return <span className="text-stone-400">—</span>;
+              return (
+                <div>
+                  {levies > 0 ? formatCurrency(levies) : null}
+                  {vat > 0 ? (
+                    <p className="text-[11px] text-stone-400">VAT {formatCurrency(vat)}</p>
+                  ) : null}
+                </div>
+              );
+            },
+          },
+        ]
+      : []),
     {
       title: "Platform fee",
       dataIndex: "platformServiceFeeAmount",
@@ -198,7 +234,7 @@ export default function BookingsPage() {
       render: (amount?: number) => formatCurrency(amount),
     },
     {
-      title: "Artisan net",
+      title: "Worker net",
       dataIndex: "artisanPayoutAmount",
       align: "right",
       render: (amount?: number) => formatCurrency(amount),
@@ -279,7 +315,13 @@ export default function BookingsPage() {
         />
       </div>
 
-      <BookingDetailDrawer booking={selected} onClose={() => setSelected(null)} />
+      {linkedBookingId && linkedError && !linkedOnPage && !selected ? (
+        <p className="mt-3 text-sm text-stone-500">
+          The linked booking could not be opened. It may have been removed, or your account can&apos;t view it.
+        </p>
+      ) : null}
+
+      <BookingDetailDrawer booking={drawerBooking} onClose={closeDrawer} />
     </div>
   );
 }

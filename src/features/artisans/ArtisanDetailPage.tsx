@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Button,
   Avatar,
@@ -24,30 +24,50 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { IdentityVerificationModal } from "./components/IdentityVerificationModal";
 import { useGetUserByIdQuery } from "@/redux/features/users/usersApi";
-import { useGetArtisanServicesQuery } from "@/redux/features/artisans/artisansApi";
+import {
+  useGetArtisanServicesQuery,
+  useGetWorkerProfileByIdQuery,
+} from "@/redux/features/artisans/artisansApi";
 import { formatCurrency, formatDate, getInitials } from "@/lib/utils";
 import { getImageUrl } from "@/lib/getImageUrl";
+import { refId } from "@/lib/ref";
+import { withWorkerProfile } from "@/lib/workerProfile";
 
 export default function ArtisanDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
-  const { data: userRes, isLoading: isUserLoading, refetch: refetchUser } = useGetUserByIdQuery(
-    id || "",
-    { skip: !id }
-  );
+  const {
+    currentData: userRes,
+    isLoading: isUserLoading,
+    isFetching: isUserFetching,
+    isError: isUserError,
+    refetch: refetchUser,
+  } = useGetUserByIdQuery(id || "", { skip: !id });
+
+  // Old links may carry the worker profile id instead of the user id: resolve it.
+  const userMissing = !isUserFetching && isUserError && !userRes?.data;
+  const { currentData: profileRes, isFetching: isProfileFetching } =
+    useGetWorkerProfileByIdQuery(id || "", { skip: !id || !userMissing });
+  const resolvedUserId = refId(profileRes?.data?.user);
+
+  useEffect(() => {
+    if (resolvedUserId && resolvedUserId !== id) {
+      navigate(`/workers/${resolvedUserId}`, { replace: true });
+    }
+  }, [id, navigate, resolvedUserId]);
 
   // Query live ArtisanService collection
   const { data: artisanServicesRes, isLoading: isServicesLoading } = useGetArtisanServicesQuery(
     id || "",
-    { skip: !id }
+    { skip: !id || userMissing }
   );
 
-  const artisan = userRes?.data;
+  const artisan = withWorkerProfile(userRes?.data);
   const artisanServices = artisanServicesRes?.data || [];
 
-  if (isUserLoading) {
+  if (isUserLoading || (isUserFetching && !artisan) || isProfileFetching || resolvedUserId) {
     return (
       <div className="py-20 text-center">
         <Spin size="large" />
@@ -58,17 +78,17 @@ export default function ArtisanDetailPage() {
   if (!artisan) {
     return (
       <GlassCard className="p-8 text-center">
-        <h3 className="text-lg font-bold text-slate-800">Artisan Not Found</h3>
+        <h3 className="text-lg font-bold text-slate-800">Worker not found</h3>
         <p className="text-slate-500 text-sm mt-1">
-          The requested artisan profile could not be found.
+          The requested worker profile could not be found.
         </p>
         <Button
           type="primary"
           icon={<ArrowLeftOutlined />}
-          onClick={() => navigate("/artisans")}
+          onClick={() => navigate("/workers")}
           className="mt-4 bg-[#FE375D] border-none"
         >
-          Back to Artisans
+          Back to Workers
         </Button>
       </GlassCard>
     );
@@ -90,15 +110,29 @@ export default function ArtisanDetailPage() {
           Back
         </Button>
 
-        <Button
-          type="primary"
-          icon={<SafetyCertificateOutlined />}
-          onClick={() => setVerifyModalOpen(true)}
-          className="bg-[#FE375D] hover:bg-[#e0284e] border-none font-semibold rounded-xl"
-        >
-          Inspect & Review ID Documents
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link to={`/users/${artisan._id}`}>
+            <Button className="rounded-xl">Account details</Button>
+          </Link>
+          <Button
+            type="primary"
+            icon={<SafetyCertificateOutlined />}
+            onClick={() => setVerifyModalOpen(true)}
+            className="bg-[#FE375D] hover:bg-[#e0284e] border-none font-semibold rounded-xl"
+          >
+            Inspect & Review ID Documents
+          </Button>
+        </div>
       </div>
+
+      {artisan.role !== "ARTISAN" && (
+        <Alert
+          type="info"
+          showIcon
+          title="This account is not currently in worker mode"
+          description="It may be a customer account or a worker who switched to the customer side. Worker details below may be incomplete."
+        />
+      )}
 
       {/* Header Profile Card */}
       <GlassCard className="p-6 md:p-8">
@@ -106,7 +140,7 @@ export default function ArtisanDetailPage() {
           <div className="flex items-center gap-5">
             <Avatar
               size={88}
-              src={artisan.image || artisan.profileImage}
+              src={getImageUrl(artisan.image || artisan.profileImage)}
               className="bg-gradient-to-tr from-[#FE375D] to-[#e0284e] text-white text-3xl font-bold shadow-md"
             >
               {getInitials(artisan.name)}
@@ -121,7 +155,7 @@ export default function ArtisanDetailPage() {
               </div>
 
               <p className="text-sm font-semibold text-slate-700 mt-1">
-                {artisan.businessName || artisan.trade || "Artisan Professional"}
+                {artisan.businessName || artisan.trade || "Worker"}
               </p>
 
               <div className="flex items-center gap-4 text-xs text-slate-500 mt-2 flex-wrap">
@@ -157,7 +191,7 @@ export default function ArtisanDetailPage() {
               <SafetyCertificateOutlined className="text-[#FE375D]" /> National ID & Selfie Verification
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Admin inspected identity credentials submitted by the artisan
+              Admin inspected identity credentials submitted by the worker
             </p>
           </div>
 
@@ -175,7 +209,7 @@ export default function ArtisanDetailPage() {
           <Alert
             type="warning"
             showIcon
-            message="Reason for Rejection / Needs Update"
+            title="Reason for Rejection / Needs Update"
             description={artisan.identityRejectionReason}
             className="mb-4"
           />
@@ -229,14 +263,14 @@ export default function ArtisanDetailPage() {
           <ToolOutlined className="text-[#FE375D]" /> Configured Services & Rates ({artisanServices.length})
         </h3>
         <p className="text-xs text-slate-500 mb-4">
-          Individual selections made by the artisan from the admin service catalog
+          Individual selections made by the worker from the admin service catalog
         </p>
 
         {isServicesLoading ? (
           <div className="py-8 text-center"><Spin /></div>
         ) : artisanServices.length === 0 ? (
           <div className="py-8 text-center text-slate-400 text-xs">
-            Artisan has not configured any individual services yet.
+            This worker has not configured any individual services yet.
           </div>
         ) : (
           <Table
@@ -303,7 +337,7 @@ export default function ArtisanDetailPage() {
           Professional Biography
         </h3>
         <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed">
-          {artisan.bio || "No biography provided by artisan."}
+          {artisan.bio || "No biography provided by the worker."}
         </p>
       </GlassCard>
 

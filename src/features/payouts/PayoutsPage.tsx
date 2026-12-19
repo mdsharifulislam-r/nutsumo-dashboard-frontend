@@ -52,7 +52,7 @@ export default function PayoutsPage() {
 
   const columns: TableProps<WithdrawalRecord>["columns"] = [
     {
-      title: "Artisan",
+      title: "Worker",
       dataIndex: "artisan",
       render: (artisan) => refName(artisan),
     },
@@ -115,7 +115,7 @@ export default function PayoutsPage() {
             </Popconfirm>
             <Popconfirm
               title="Return this withdrawal?"
-              description="The amount goes back to the artisan's available balance."
+              description="The amount goes back to the worker's available balance."
               okText="Return"
               onConfirm={() =>
                 run(
@@ -142,7 +142,7 @@ export default function PayoutsPage() {
 
   return (
     <div>
-      <PageHeader description="Artisans withdraw from their Nutsumo balance. Pay the saved bank or mobile money account, then mark it paid. Returning a request puts the money back." />
+      <PageHeader description="Workers withdraw from their Nutsumo balance. Pay the saved bank or mobile money account, then mark it paid. Returning a request puts the money back." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Select
           className="w-40"

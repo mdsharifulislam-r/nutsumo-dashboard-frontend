@@ -79,7 +79,7 @@ export default function OverviewPage() {
           subtitle="NID and selfie still unread"
           accentColor="bg-amber-50 text-amber-700"
           loading={statsLoading}
-          onClick={() => navigate("/artisans")}
+          onClick={() => navigate("/workers")}
         />
         <StatCard
           title="Custom services"
@@ -93,8 +93,8 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MiniStat label="People" value={stats?.totalUsers ?? 0} icon={<Users size={14} />} onClick={() => navigate("/users")} />
-        <MiniStat label="Artisans" value={stats?.artisans ?? 0} icon={<BadgeCheck size={14} />} onClick={() => navigate("/artisans")} />
-        <MiniStat label="Verified" value={stats?.verifiedArtisans ?? 0} icon={<BadgeCheck size={14} />} onClick={() => navigate("/artisans")} />
+        <MiniStat label="Workers" value={stats?.artisans ?? 0} icon={<BadgeCheck size={14} />} onClick={() => navigate("/workers")} />
+        <MiniStat label="Verified" value={stats?.verifiedArtisans ?? 0} icon={<BadgeCheck size={14} />} onClick={() => navigate("/workers")} />
         <MiniStat label="Categories" value={categoriesRes?.pagination?.total ?? categoriesRes?.data?.length ?? 0} icon={<Layers size={14} />} onClick={() => navigate("/categories")} />
       </div>
 
@@ -121,7 +121,7 @@ export default function OverviewPage() {
         </GlassCard>
 
         <GlassCard>
-          <SectionTitle title="Identity" action="Artisans" onAction={() => navigate("/artisans")} />
+          <SectionTitle title="Identity" action="Workers" onAction={() => navigate("/workers")} />
           {pendingArtisans.length === 0 ? (
             <p className="py-8 text-sm text-stone-500">No identity packet is waiting.</p>
           ) : (
@@ -130,7 +130,7 @@ export default function OverviewPage() {
                 <li key={artisan._id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/artisans/${artisan._id}`)}
+                    onClick={() => navigate(`/workers/${artisan._id}`)}
                     className="flex w-full items-center justify-between gap-3 py-3 text-left"
                   >
                     <span className="flex items-center gap-3">

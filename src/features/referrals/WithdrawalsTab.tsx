@@ -176,7 +176,7 @@ export function WithdrawalsTab() {
       <p className="mb-4 max-w-3xl text-sm text-stone-500">
         Referral wallet withdrawals by Mobile Money or bank are paid manually. Send the money to the details shown, then
         mark it paid with the transfer reference. Rejecting returns the money to the user&apos;s referral wallet.
-        Withdrawals to a Nutsumo balance (professionals only) are completed instantly.
+        Withdrawals to a Nutsumo balance (workers only) are completed instantly.
       </p>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="w-full max-w-xs">

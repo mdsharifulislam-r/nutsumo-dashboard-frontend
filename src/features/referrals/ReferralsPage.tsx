@@ -38,7 +38,7 @@ export default function ReferralsPage() {
   return (
     <div>
       <PageHeader
-        description="Every customer and professional can refer anyone. Rewards are a share of Nutsumo's platform fee on the new user's first qualifying job (verified, paid through escrow, completed and paid out), held for the refund window, then paid into a separate referral wallet. Signing up alone earns nothing."
+        description="Every customer and worker can refer anyone. Rewards are a share of Nutsumo's platform fee on the new user's first qualifying job (verified, paid through escrow, completed and paid out), held for the refund window, then paid into a separate referral wallet. Signing up alone earns nothing."
         actions={
           <Link to="/settings" className="text-sm font-semibold text-primary">
             Referral settings →

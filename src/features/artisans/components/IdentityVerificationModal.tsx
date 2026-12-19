@@ -50,8 +50,8 @@ export function IdentityVerificationModal({
 
       toast.success(
         decision === "approve"
-          ? "Artisan identity verified and approved!"
-          : "Artisan notified to resubmit updated documents"
+          ? "Worker identity verified and approved"
+          : "Worker asked to resubmit updated documents"
       );
       setShowRejectInput(false);
       setRejectionReason("");
@@ -69,7 +69,7 @@ export function IdentityVerificationModal({
         <div className="flex items-center gap-2">
           <SafetyCertificateOutlined className="text-[#FE375D] text-lg" />
           <span className="font-bold text-slate-900">
-            Artisan Identity Document Review
+            Worker identity document review
           </span>
         </div>
       }
@@ -97,7 +97,7 @@ export function IdentityVerificationModal({
           <Alert
             type="warning"
             showIcon
-            message="Previous Rejection Note / Request"
+            title="Previous Rejection Note / Request"
             description={artisan.identityRejectionReason}
           />
         )}

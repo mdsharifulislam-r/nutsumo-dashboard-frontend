@@ -30,6 +30,7 @@ import { useGetArtisansQuery } from "@/redux/features/artisans/artisansApi";
 import type { ApiUser } from "@/redux/features/users/users.types";
 import { formatDate, getInitials } from "@/lib/utils";
 import { getImageUrl } from "@/lib/getImageUrl";
+import { withWorkerProfile } from "@/lib/workerProfile";
 
 export default function ArtisansPage() {
   const navigate = useNavigate();
@@ -52,7 +53,7 @@ export default function ArtisansPage() {
     identityStatus: identityFilter !== "all" ? identityFilter : undefined,
   });
 
-  const artisans = artisansRes?.data || [];
+  const artisans = (artisansRes?.data || []).map((u) => withWorkerProfile(u));
   const pagination = artisansRes?.pagination || {
     total: 0,
     page: 1,
@@ -61,12 +62,12 @@ export default function ArtisansPage() {
 
   const columns: TableProps<ApiUser>["columns"] = [
     {
-      title: "Artisan",
+      title: "Worker",
       key: "artisan",
       render: (_, record) => (
         <div
           className="flex items-center gap-3 cursor-pointer group"
-          onClick={() => navigate(`/artisans/${record._id}`)}
+          onClick={() => navigate(`/workers/${record._id}`)}
         >
           <Avatar
             size={42}
@@ -151,7 +152,7 @@ export default function ArtisansPage() {
             key: "details",
             icon: <EyeOutlined />,
             label: "View Full Profile",
-            onClick: () => navigate(`/artisans/${record._id}`),
+            onClick: () => navigate(`/workers/${record._id}`),
           },
           {
             key: "review-id",
@@ -193,7 +194,7 @@ export default function ArtisansPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Artisans & Identity Verification
+            Workers & identity verification
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Review National ID documents and live selfies, verify credentials,
@@ -233,7 +234,7 @@ export default function ArtisansPage() {
               setPage(1);
             }}
             options={[
-              { label: "All Artisans", value: "all" },
+              { label: "All workers", value: "all" },
               { label: "Pending Review", value: "pending" },
               { label: "Verified", value: "verified" },
               { label: "Needs Update", value: "needs_update" },
@@ -263,8 +264,8 @@ export default function ArtisansPage() {
           locale={{
             emptyText: (
               <EmptyState
-                title="No artisans found"
-                description="No artisan profiles match your current search and filter settings."
+                title="No workers found"
+                description="No worker profiles match your current search and filter settings."
               />
             ),
           }}

@@ -113,7 +113,7 @@ export function RecurringPlanDrawer({ planId, onClose }: { planId: string | null
               {plan.customer?.phone ? <p className="text-xs text-stone-500">{plan.customer.phone}</p> : null}
             </Field>
             <Field label="Pro">
-              <Link to={`/artisans/${refId(plan.artisan)}`} className="font-medium text-stone-900 hover:underline">
+              <Link to={`/workers/${refId(plan.artisan)}`} className="font-medium text-stone-900 hover:underline">
                 {refName(plan.artisan)}
               </Link>
               {plan.artisan?.phone ? <p className="text-xs text-stone-500">{plan.artisan.phone}</p> : null}

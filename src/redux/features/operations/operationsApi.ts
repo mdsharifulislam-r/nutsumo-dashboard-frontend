@@ -266,6 +266,15 @@ export const operationsApi = baseApi.injectEndpoints({
       }),
       providesTags: [{ type: "Bookings", id: "LIST" }],
     }),
+    /** One booking by id (admins see it in full). Used when a link opens a booking not on the current page. */
+    getBooking: builder.query<ItemResponse<BookingRecord>, string>({
+      query: (id) => ({ url: `/booking/${id}` }),
+      // Booking mutations invalidate the list tag; refetch this too so the drawer stays current.
+      providesTags: (_r, _e, id) => [
+        { type: "Bookings", id },
+        { type: "Bookings", id: "LIST" },
+      ],
+    }),
     approvePayout: builder.mutation<ItemResponse<BookingRecord>, { id: string; notes?: string }>({
       query: ({ id, notes }) => ({
         url: `/booking/${id}/approve-payout`,
@@ -386,6 +395,7 @@ export const {
   useGetJobQuery,
   useGetJobQuotationsQuery,
   useGetBookingsQuery,
+  useGetBookingQuery,
   useApprovePayoutMutation,
   useReleasePayoutMutation,
   useResolveDisputeMutation,

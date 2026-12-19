@@ -9,6 +9,8 @@ export interface AuthUser {
   profileImage?: string;
   phone?: string;
   verified?: boolean;
+  /** Job title for staff accounts (e.g. "Support lead"). */
+  staffTitle?: string;
 }
 
 export interface AuthState {
