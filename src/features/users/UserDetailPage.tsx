@@ -12,6 +12,7 @@ import {
 } from "antd";
 import {
   ArrowLeftOutlined,
+  MessageOutlined,
   StopOutlined,
   CheckCircleOutlined,
   DeleteOutlined,
@@ -23,6 +24,7 @@ import {
   ToolOutlined,
 } from "@ant-design/icons";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { useStaffAccess } from "@/features/auth/access";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { UserStatusModal } from "./components/UserStatusModal";
 import {
@@ -39,6 +41,7 @@ import { roleLabel, withWorkerProfile } from "@/lib/workerProfile";
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { canSection } = useStaffAccess();
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   // currentData: never show the previous person while another id is loading.
@@ -153,6 +156,16 @@ export default function UserDetailPage() {
         </Button>
 
         <div className="flex items-center gap-2">
+          {/* Staff accounts can't be messaged from the support inbox. */}
+          {canSection("support") && (user.role === "USER" || user.role === "ARTISAN") && (
+            <Button
+              icon={<MessageOutlined />}
+              onClick={() => navigate(`/messages?user=${user._id}`)}
+              className="rounded-xl"
+            >
+              Message
+            </Button>
+          )}
           {hasWorkerProfile && (
             <Button
               type="primary"

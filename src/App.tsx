@@ -23,6 +23,7 @@ const ReferralsPage = lazy(() => import("@/features/referrals/ReferralsPage"));
 const RewardsPage = lazy(() => import("@/features/rewards/RewardsPage"));
 const FinancePage = lazy(() => import("@/features/finance/FinancePage"));
 const SupportPage = lazy(() => import("@/features/support/SupportPage"));
+const MessagesPage = lazy(() => import("@/features/messages/MessagesPage"));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const StaffPage = lazy(() => import("@/features/staff/StaffPage"));
 const ContactBlocksPage = lazy(() => import("@/features/contactBlocks/ContactBlocksPage"));
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="offerings" element={<OfferingsPage />} />
             <Route path="reviews" element={<ReviewsPage />} />
             <Route path="finance" element={<FinancePage />} />
+            <Route path="messages" element={<MessagesPage />} />
             <Route path="support" element={<SupportPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="staff" element={<StaffPage />} />

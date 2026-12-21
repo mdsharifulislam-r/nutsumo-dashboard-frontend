@@ -12,6 +12,7 @@ import {
 } from "antd";
 import {
   ArrowLeftOutlined,
+  MessageOutlined,
   SafetyCertificateOutlined,
   MailOutlined,
   PhoneOutlined,
@@ -21,6 +22,7 @@ import {
   CameraOutlined,
 } from "@ant-design/icons";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { useStaffAccess } from "@/features/auth/access";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { IdentityVerificationModal } from "./components/IdentityVerificationModal";
 import { WorkerSkillsCard } from "./components/WorkerSkillsCard";
@@ -37,6 +39,7 @@ import { withWorkerProfile } from "@/lib/workerProfile";
 export default function ArtisanDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { canSection } = useStaffAccess();
 
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const {
@@ -116,6 +119,15 @@ export default function ArtisanDetailPage() {
         </Button>
 
         <div className="flex items-center gap-2">
+          {canSection("support") && (
+            <Button
+              icon={<MessageOutlined />}
+              onClick={() => navigate(`/messages?user=${artisan._id}`)}
+              className="rounded-xl"
+            >
+              Message
+            </Button>
+          )}
           <Link to={`/users/${artisan._id}`}>
             <Button className="rounded-xl">Account details</Button>
           </Link>

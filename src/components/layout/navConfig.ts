@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Briefcase,
   LifeBuoy,
+  MessagesSquare,
   Landmark,
   Settings,
   ShieldAlert,
@@ -25,7 +26,7 @@ export interface NavItem {
   label: string;
   path: string;
   icon: ComponentType<{ size?: number; strokeWidth?: number }>;
-  badgeKey?: "pendingVerifications";
+  badgeKey?: "pendingVerifications" | "unreadMessages";
   /** Other paths that belong to this item (old links), e.g. /artisans for Workers. */
   aliases?: string[];
   /**
@@ -50,6 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "recurring", label: "Recurring plans", path: "/recurring", icon: Repeat, section: "bookings" },
       { key: "payouts", label: "Payouts", path: "/payouts", icon: Wallet, section: "payouts" },
       { key: "finance", label: "Finance", path: "/finance", icon: Landmark, section: "finance" },
+      { key: "messages", label: "Messages", path: "/messages", icon: MessagesSquare, badgeKey: "unreadMessages", section: "support" },
       { key: "support", label: "Support cases", path: "/support", icon: LifeBuoy, section: "support" },
     ],
   },
@@ -119,6 +121,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/referrals": "Referrals",
   "/rewards": "Nutsumo Rewards",
   "/finance": "Finance",
+  "/messages": "Messages",
   "/support": "Support cases",
   "/settings": "Fees & rewards",
   "/staff": "Staff",

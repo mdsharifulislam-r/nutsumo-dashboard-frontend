@@ -3,6 +3,7 @@ import { NAV_GROUPS, isNavItemActive, type NavItem } from "./navConfig";
 import { useStaffAccess } from "@/features/auth/access";
 import { cn } from "@/lib/utils";
 import { useGetUserStatsQuery } from "@/redux/features/users/usersApi";
+import { useGetSupportUnreadCountQuery } from "@/redux/features/supportChat/supportChatApi";
 import { useAppSelector } from "@/redux/hooks";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 
@@ -20,6 +21,16 @@ export function Sidebar({
   // The worker badge needs people access; skip the call for staff without it.
   const { data: statsRes } = useGetUserStatsQuery(undefined, { skip: !canSection("people") });
   const pendingCount = statsRes?.data?.pendingVerifications ?? 0;
+  // Unread messages from customers and workers; needs the support section.
+  const { data: unreadRes } = useGetSupportUnreadCountQuery(undefined, {
+    skip: !canSection("support"),
+    pollingInterval: 30_000,
+  });
+  const unreadMessages = unreadRes?.data?.total ?? 0;
+  const badgeCounts: Record<NonNullable<NavItem["badgeKey"]>, number> = {
+    pendingVerifications: pendingCount,
+    unreadMessages,
+  };
 
   const groups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -52,8 +63,8 @@ export function Sidebar({
               {group.items.map((item) => {
                 const active = isNavItemActive(item, location.pathname);
                 const Icon = item.icon;
-                const showBadge =
-                  item.badgeKey === "pendingVerifications" && pendingCount > 0;
+                const badgeCount = item.badgeKey ? badgeCounts[item.badgeKey] : 0;
+                const showBadge = badgeCount > 0;
 
                 return (
                   <button
@@ -73,7 +84,7 @@ export function Sidebar({
                     </span>
                     {showBadge && (
                       <span className="rounded-full bg-[#FE375D] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
-                        {pendingCount}
+                        {badgeCount > 99 ? "99+" : badgeCount}
                       </span>
                     )}
                   </button>
