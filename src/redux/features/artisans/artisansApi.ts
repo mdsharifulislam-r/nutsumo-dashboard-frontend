@@ -88,6 +88,22 @@ export const artisansApi = baseApi.injectEndpoints({
       }),
     }),
 
+    /** Admin edit of a worker's public skills and tools (PATCH by profile id). */
+    updateWorkerSkills: builder.mutation<
+      { success: boolean },
+      { profileId: string; userId: string; skills: string[]; tools: string[] }
+    >({
+      query: ({ profileId, skills, tools }) => ({
+        url: `/artisan-profile/${profileId}`,
+        method: "PATCH",
+        body: { skills, tools },
+      }),
+      invalidatesTags: (_res, _err, { userId }) => [
+        { type: "Users", id: userId },
+        { type: "Artisans", id: userId },
+      ],
+    }),
+
     verifyArtisanIdentity: builder.mutation<
       SingleUserResponse,
       {
@@ -125,5 +141,6 @@ export const {
   useGetArtisansQuery,
   useGetArtisanServicesQuery,
   useGetWorkerProfileByIdQuery,
+  useUpdateWorkerSkillsMutation,
   useVerifyArtisanIdentityMutation,
 } = artisansApi;

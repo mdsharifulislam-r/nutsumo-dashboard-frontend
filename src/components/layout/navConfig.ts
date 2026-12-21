@@ -7,6 +7,7 @@ import {
   LifeBuoy,
   Landmark,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Gift,
   Layers,
@@ -65,6 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
         badgeKey: "pendingVerifications",
         section: "people",
       },
+      { key: "contactBlocks", label: "Blocked contact", path: "/contact-blocks", icon: ShieldAlert, section: "people" },
       { key: "referrals", label: "Referrals", path: "/referrals", icon: Gift, section: "growth" },
       { key: "rewards", label: "Nutsumo Rewards", path: "/rewards", icon: Award, section: "growth" },
     ],
@@ -120,6 +122,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/support": "Support cases",
   "/settings": "Fees & rewards",
   "/staff": "Staff",
+  "/contact-blocks": "Blocked contact",
 };
 
 export function titleForPath(pathname: string) {

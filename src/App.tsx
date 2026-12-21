@@ -25,6 +25,7 @@ const FinancePage = lazy(() => import("@/features/finance/FinancePage"));
 const SupportPage = lazy(() => import("@/features/support/SupportPage"));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const StaffPage = lazy(() => import("@/features/staff/StaffPage"));
+const ContactBlocksPage = lazy(() => import("@/features/contactBlocks/ContactBlocksPage"));
 
 export default function App() {
   return (
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="support" element={<SupportPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="staff" element={<StaffPage />} />
+            <Route path="contact-blocks" element={<ContactBlocksPage />} />
 
             {/* User Management */}
             <Route path="users" element={<UsersPage />} />

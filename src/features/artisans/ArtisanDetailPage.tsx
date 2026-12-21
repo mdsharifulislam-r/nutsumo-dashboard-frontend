@@ -23,6 +23,7 @@ import {
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { IdentityVerificationModal } from "./components/IdentityVerificationModal";
+import { WorkerSkillsCard } from "./components/WorkerSkillsCard";
 import { useGetUserByIdQuery } from "@/redux/features/users/usersApi";
 import {
   useGetArtisanServicesQuery,
@@ -65,6 +66,10 @@ export default function ArtisanDetailPage() {
   );
 
   const artisan = withWorkerProfile(userRes?.data);
+  const workerProfile =
+    userRes?.data?.artisanProfile && typeof userRes.data.artisanProfile === "object"
+      ? userRes.data.artisanProfile
+      : undefined;
   const artisanServices = artisanServicesRes?.data || [];
 
   if (isUserLoading || (isUserFetching && !artisan) || isProfileFetching || resolvedUserId) {
@@ -340,6 +345,15 @@ export default function ArtisanDetailPage() {
           {artisan.bio || "No biography provided by the worker."}
         </p>
       </GlassCard>
+
+      <WorkerSkillsCard
+        key={workerProfile?._id ?? "none"}
+        userId={artisan._id}
+        profileId={workerProfile?._id}
+        trade={artisan.trade}
+        skills={workerProfile?.skills}
+        tools={workerProfile?.tools}
+      />
 
       <IdentityVerificationModal
         open={verifyModalOpen}

@@ -27,6 +27,8 @@ export interface WorkerProfileRef {
   businessName?: string;
   trade?: string;
   bio?: string;
+  skills?: string[];
+  tools?: string[];
   location?: string;
   experienceYears?: number;
   availabilityStatus?: AvailabilityStatus;
