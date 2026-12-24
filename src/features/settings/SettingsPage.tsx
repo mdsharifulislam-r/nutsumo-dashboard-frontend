@@ -48,6 +48,8 @@ const FIELD_LABELS: Record<string, string> = {
   "payouts.withdrawalFeeFlat": "Withdrawal fee (GH₵)",
   "payouts.withdrawalFeeRate": "Withdrawal fee %",
   "payments.checkoutCurrency": "Checkout currency",
+  "payments.stripeEnabled": "Stripe checkout on",
+  "payments.paystackEnabled": "Paystack checkout on",
   "rewards.enabled": "Nutsumo Rewards on",
   "rewards.pointsPerCedi": "Points per GH₵1",
   "rewards.pointValue": "Point value (GH₵)",
@@ -149,6 +151,37 @@ const changed = <T extends object>(before: T, after: T) =>
     Object.entries(after).filter(([k, v]) => (before as Record<string, unknown>)[k] !== v),
   ) as Partial<T>;
 
+function GatewayRow({
+  name,
+  help,
+  configured,
+  checked,
+  onChange,
+}: {
+  name: string;
+  help: string;
+  configured: boolean;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-lg border border-stone-200 p-3">
+      <div>
+        <p className="flex items-center gap-2 font-medium text-stone-900">
+          {name}
+          {configured ? (
+            <Tag color={checked ? "green" : "default"}>{checked ? "On" : "Off"}</Tag>
+          ) : (
+            <Tag color="orange">Key not set on server</Tag>
+          )}
+        </p>
+        <p className="mt-0.5 text-xs text-stone-500">{help}</p>
+      </div>
+      <Switch checked={checked} onChange={onChange} />
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { data, isLoading } = useGetSettingsQuery();
   const settings = data?.data;
@@ -184,11 +217,23 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const savedReferral = pickReferral(settings.referral);
   const [referral, setReferral] = useState<ReferralRewardSettings>(savedReferral);
   const savedPayouts = { ...DEFAULT_PAYOUTS, ...(settings.payouts || {}) };
-  const savedPayments: PaymentSettings = { checkoutCurrency: settings.payments?.checkoutCurrency || "usd" };
+  const savedPayments: PaymentSettings = {
+    checkoutCurrency: settings.payments?.checkoutCurrency || "usd",
+    stripeEnabled: settings.payments?.stripeEnabled ?? true,
+    paystackEnabled: settings.payments?.paystackEnabled ?? true,
+  };
+  const stripeConfigured = !!settings.payments?.stripeConfigured;
+  const paystackConfigured = !!settings.payments?.paystackConfigured;
   const [payouts, setPayouts] = useState<PayoutSettings>(savedPayouts);
   const [payments, setPayments] = useState<PaymentSettings>(savedPayments);
   const payoutChanges = changed(savedPayouts, payouts);
   const paymentChanges = changed(savedPayments, payments);
+  const stripeLive = payments.stripeEnabled && stripeConfigured;
+  const paystackLive = payments.paystackEnabled && paystackConfigured;
+  const paymentsError =
+    (stripeConfigured || paystackConfigured) && !stripeLive && !paystackLive
+      ? "Customers can't pay with every gateway off. Keep at least one set-up gateway on."
+      : null;
   const exampleWithdrawal = 500;
   const exampleFee = Math.min(
     exampleWithdrawal,
@@ -520,13 +565,31 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-stone-900">
             <CreditCard size={16} className="text-primary" /> Checkout
           </p>
-          <p className="mb-4 text-xs text-stone-500">How customers are charged when they pay into escrow, and how withdrawals are sent.</p>
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <p className="mb-4 text-xs text-stone-500">
+            How customers pay into escrow and how withdrawals are sent. When both gateways are on, customers choose at checkout.
+          </p>
+          <div className="space-y-3 text-sm">
+            <GatewayRow
+              name="Paystack"
+              help="Mobile money (MTN, Telecel, AirtelTigo) and cards in GH₵. Also sends withdrawals to mobile money and bank accounts."
+              configured={paystackConfigured}
+              checked={payments.paystackEnabled}
+              onChange={(v) => setPayments({ ...payments, paystackEnabled: v })}
+            />
+            <GatewayRow
+              name="Stripe"
+              help="Cards, in the currency below. Withdrawals go to the professional's connected Stripe account."
+              configured={stripeConfigured}
+              checked={payments.stripeEnabled}
+              onChange={(v) => setPayments({ ...payments, stripeEnabled: v })}
+            />
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3 text-sm">
             <span className="text-stone-700">Stripe currency</span>
             <Select
               className="w-56"
               value={payments.checkoutCurrency}
-              onChange={(v) => setPayments({ checkoutCurrency: v })}
+              onChange={(v) => setPayments({ ...payments, checkoutCurrency: v })}
               options={[
                 { value: "ghs", label: "GHS (Ghana cedi)" },
                 { value: "usd", label: "USD (US dollar)" },
@@ -538,20 +601,21 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
             type="warning"
             showIcon
             title="Amounts are not converted"
-            description="Job prices are in GH₵. With USD selected, a GH₵ 100 job is charged as $100. Switch to GHS once your Stripe account can charge and pay out in cedis."
+            description="Applies to Stripe only; Paystack always charges in GH₵. Job prices are in GH₵. With USD selected, a GH₵ 100 job is charged as $100 on Stripe. Switch to GHS once your Stripe account can charge and pay out in cedis."
           />
+          {paymentsError && <Alert className="mt-3" type="error" showIcon title={paymentsError} />}
           <div className="mt-4 flex justify-end gap-2">
             <Button disabled={!Object.keys(paymentChanges).length} onClick={() => setPayments(savedPayments)}>
               Reset
             </Button>
             <Popconfirm
-              title="Change the checkout currency?"
-              description="New checkouts and withdrawals use this currency."
-              okText="Change"
-              disabled={!Object.keys(paymentChanges).length}
-              onConfirm={() => save({ payments: paymentChanges }, "Checkout currency saved")}
+              title="Save checkout settings?"
+              description="New checkouts and withdrawals use these settings."
+              okText="Save"
+              disabled={!Object.keys(paymentChanges).length || !!paymentsError}
+              onConfirm={() => save({ payments: paymentChanges }, "Checkout settings saved")}
             >
-              <Button type="primary" loading={saving} disabled={!Object.keys(paymentChanges).length}>
+              <Button type="primary" loading={saving} disabled={!Object.keys(paymentChanges).length || !!paymentsError}>
                 Save checkout
               </Button>
             </Popconfirm>

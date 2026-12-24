@@ -60,6 +60,16 @@ export interface PayoutSettings {
 
 export interface PaymentSettings {
   checkoutCurrency: "usd" | "ghs";
+  /** Admin switch: offer Stripe card checkout. */
+  stripeEnabled: boolean;
+  /** Admin switch: offer Paystack (mobile money + card) checkout and payouts. */
+  paystackEnabled: boolean;
+}
+
+/** Read-only: whether the server has the gateway's secret key set. */
+export interface PaymentGatewayStatus {
+  stripeConfigured?: boolean;
+  paystackConfigured?: boolean;
 }
 
 export type SettingsUpdate = {
@@ -81,7 +91,7 @@ export interface PlatformSettings {
   fees: FeeSettings;
   referral: ReferralRewardSettings;
   payouts: PayoutSettings;
-  payments: PaymentSettings;
+  payments: PaymentSettings & PaymentGatewayStatus;
   rewards?: RewardSettings;
   updatedBy?: NamedRef | string | null;
   updatedAt?: string;

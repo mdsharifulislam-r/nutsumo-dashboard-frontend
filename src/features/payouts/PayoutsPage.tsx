@@ -20,10 +20,12 @@ const statusColor: Record<WithdrawalRecord["status"], string> = {
 function destinationLine(row: WithdrawalRecord) {
   const destination = row.destination;
   if (!destination) return row.method;
-  if (row.method === "MOMO") {
-    return `${destination.momoNetwork || "MoMo"} · ${destination.momoNumber || "—"} · ${destination.accountName || ""}`;
+  const via = row.method === "PAYSTACK" ? " (via Paystack)" : "";
+  if (row.method === "MOMO" || (row.method === "PAYSTACK" && destination.momoNumber)) {
+    const network = destination.momoNetwork === "VODAFONE" ? "Telecel" : destination.momoNetwork || "MoMo";
+    return `${network} · ${destination.momoNumber || "—"} · ${destination.accountName || ""}${via}`;
   }
-  return `${destination.bankName || "Bank"} · ${destination.accountNumber || "—"} · ${destination.accountName || ""}`;
+  return `${destination.bankName || "Bank"} · ${destination.accountNumber || "—"} · ${destination.accountName || ""}${via}`;
 }
 
 export default function PayoutsPage() {
@@ -79,7 +81,7 @@ export default function PayoutsPage() {
       title: "Status",
       dataIndex: "status",
       render: (value: WithdrawalRecord["status"]) => (
-        <Tag color={statusColor[value]}>{value}</Tag>
+        <Tag color={statusColor[value]}>{value === "PROCESSING" ? "SENDING" : value}</Tag>
       ),
     },
     {
@@ -91,7 +93,7 @@ export default function PayoutsPage() {
       title: "",
       key: "actions",
       render: (_, row) =>
-        row.status === "REQUESTED" && row.method !== "STRIPE" ? (
+        row.status === "REQUESTED" && row.method !== "STRIPE" && row.method !== "PAYSTACK" ? (
           <div className="flex gap-2" onClick={(event) => event.stopPropagation()}>
             <Popconfirm
               title="Mark this withdrawal paid?"
@@ -142,7 +144,7 @@ export default function PayoutsPage() {
 
   return (
     <div>
-      <PageHeader description="Workers withdraw from their Nutsumo balance. Pay the saved bank or mobile money account, then mark it paid. Returning a request puts the money back." />
+      <PageHeader description="Workers withdraw from their Nutsumo balance. Paystack and Stripe withdrawals are sent automatically. For the rest, pay the saved bank or mobile money account, then mark it paid. Returning a request puts the money back." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Select
           className="w-40"
@@ -150,6 +152,7 @@ export default function PayoutsPage() {
           options={[
             { value: "", label: "All" },
             { value: "REQUESTED", label: "Waiting" },
+            { value: "PROCESSING", label: "Sending (Paystack)" },
             { value: "PAID", label: "Paid" },
             { value: "FAILED", label: "Returned" },
           ]}

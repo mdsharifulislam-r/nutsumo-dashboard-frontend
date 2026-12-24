@@ -47,7 +47,11 @@ function DisputeForm({ booking, onDone }: { booking: BookingRecord; onDone: () =
   const [resolve, { isLoading }] = useResolveDisputeMutation();
   const [decision, setDecision] = useState<DisputeDecision>();
   const [notes, setNotes] = useState("");
-  const [refundMethod, setRefundMethod] = useState<"STRIPE" | "MANUAL">("STRIPE");
+  const paidWithPaystack = booking.paymentProvider === "paystack";
+  const gateway = paidWithPaystack ? "PAYSTACK" : "STRIPE";
+  const gatewayName = paidWithPaystack ? "Paystack" : "Stripe";
+  const gatewayLinked = paidWithPaystack ? !!booking.paystackReference : !!booking.stripePaymentIntentId;
+  const [refundMethod, setRefundMethod] = useState<"STRIPE" | "PAYSTACK" | "MANUAL">(gateway);
   const [refundReference, setRefundReference] = useState("");
 
   const paid = booking.amountPayable ?? (booking.totalAmount ?? 0) - (booking.discountAmount ?? 0);
@@ -99,7 +103,11 @@ function DisputeForm({ booking, onDone }: { booking: BookingRecord; onDone: () =
         <div className="mt-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
           <p className="mb-2 text-stone-700">Refund {money(paid)} by:</p>
           <Radio.Group value={refundMethod} onChange={(e) => setRefundMethod(e.target.value)}>
-            <Radio value="STRIPE">Stripe (automatic, to the customer&apos;s card)</Radio>
+            <Radio value={gateway}>
+              {paidWithPaystack
+                ? "Paystack (automatic, back to the customer's mobile money or card)"
+                : "Stripe (automatic, to the customer's card)"}
+            </Radio>
             <Radio value="MANUAL">Manual (bank or mobile money, already sent)</Radio>
           </Radio.Group>
           {refundMethod === "MANUAL" && (
@@ -111,12 +119,12 @@ function DisputeForm({ booking, onDone }: { booking: BookingRecord; onDone: () =
               maxLength={200}
             />
           )}
-          {refundMethod === "STRIPE" && !booking.stripePaymentIntentId && (
+          {refundMethod === gateway && !gatewayLinked && (
             <Alert
               className="mt-2"
               type="warning"
               showIcon
-              title="No Stripe payment is linked to this booking. If the Stripe refund fails, refund manually and record the reference."
+              title={`No ${gatewayName} payment is linked to this booking. If the ${gatewayName} refund fails, refund manually and record the reference.`}
             />
           )}
         </div>

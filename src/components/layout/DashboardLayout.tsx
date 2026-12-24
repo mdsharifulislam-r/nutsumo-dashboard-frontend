@@ -4,6 +4,8 @@ import { Button, Drawer } from "antd";
 import { Lock } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useStaffAccess } from "@/features/auth/access";
+import { CallManager } from "@/features/call/CallManager";
+import { BACKEND_URL } from "@/config";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
@@ -55,6 +57,9 @@ export function DashboardLayout() {
           {canOpenPath(location.pathname) ? <Outlet /> : <NoAccess />}
         </main>
       </div>
+
+      {/* Calls placed from Messages keep going while staff move between pages. */}
+      <CallManager socketUrl={BACKEND_URL} />
     </div>
   );
 }

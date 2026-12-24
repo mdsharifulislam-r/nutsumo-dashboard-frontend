@@ -62,7 +62,7 @@ export interface WithdrawalRecord {
   fee?: number;
   netAmount?: number;
   status: "REQUESTED" | "PROCESSING" | "PAID" | "FAILED";
-  method: "BANK" | "MOMO" | "STRIPE";
+  method: "BANK" | "MOMO" | "STRIPE" | "PAYSTACK";
   reference?: string;
   failureReason?: string;
   createdAt?: string;
@@ -129,6 +129,9 @@ export interface BookingRecord {
   } | null;
   refundAmount?: number;
   stripePaymentIntentId?: string;
+  /** Which gateway took the escrow payment (older bookings: stripe). */
+  paymentProvider?: "stripe" | "paystack";
+  paystackReference?: string;
   /** Set on visits booked from a recurring plan. */
   recurringPlan?: string | null;
   occurrenceNumber?: number;
@@ -300,7 +303,7 @@ export const operationsApi = baseApi.injectEndpoints({
         id: string;
         decision: DisputeDecision;
         notes: string;
-        refundMethod?: "STRIPE" | "MANUAL";
+        refundMethod?: "STRIPE" | "PAYSTACK" | "MANUAL";
         refundReference?: string;
       }
     >({

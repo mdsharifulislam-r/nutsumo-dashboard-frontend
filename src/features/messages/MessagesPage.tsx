@@ -5,6 +5,7 @@ import { ArrowLeft, ExternalLink, ImagePlus, MessagesSquare, Plus, Search, Send,
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CallButtons } from "@/features/call/CallButtons";
 import { cn, getInitials } from "@/lib/utils";
 import { getImageUrl } from "@/lib/getImageUrl";
 import { apiErrorMessage } from "@/lib/ref";
@@ -357,6 +358,16 @@ function Thread({ conversationId, onBack }: { conversationId: string; onBack: ()
                 {[user?.email, user?.phone].filter(Boolean).join(" · ") || "—"}
               </p>
             </div>
+            {user?._id ? (
+              <CallButtons
+                calleeId={user._id}
+                name={user.name}
+                image={user.image}
+                role={user.role}
+                conversationId={conversationId}
+                disabled={user.status === "blocked"}
+              />
+            ) : null}
             {profileHref ? (
               <Link to={profileHref}>
                 <Button size="small" icon={<ExternalLink size={13} />}>
